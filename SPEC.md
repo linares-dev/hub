@@ -50,3 +50,22 @@ Suite web self-hosted de utilidades para el homelab. Monorepo modular que arranc
 
 ## 5. README.md
 Variables de entorno, comando de arranque, configuración del contact point de Grafana (con token), estructura del proyecto, cómo actualizar yt-dlp y cómo hacer y restaurar backups.
+
+## 6. Diseño y acabado (obligatorio)
+Objetivo: acabado premium, coherente y cuidado, no una plantilla genérica. Si en Claude Code tienes disponible la skill o plugin oficial frontend-design, úsala como guía, pero esta sección manda.
+
+Identidad: sistema DEATHKWONDO adaptado a herramienta de uso diario: oscuro, técnico, con UN único acento rojo. Estética HUD/terminal sobria; la usabilidad va por delante del efecto.
+
+Tokens (archivo único de variables CSS; no uses otros colores de acento):
+--bg-0 #000000; --bg-1 #070708; --bg-2 #0b0b0d; --surface #0d0d0d; --line #2a2a2a; --line-red #3a1414; --red #FF2A2A (acento: acciones principales, estado activo, foco, LEDs); --red-hot #FF3A3A (hover); --text #e8e8e8; --text-2 #cfcfcf; --muted #8a8a8a (mínimo para texto legible); --deco #555555 (solo decoración, nunca información).
+Para los estados usa el mismo sistema, sin colores nuevos: error = rojo, aviso = rojo con borde discontinuo o un icono, OK = texto claro con un LED gris o blanco. Gráficas: rojo para la serie principal y grises para el resto; nada de arcoíris.
+
+Tipografía (autoalojada en woff2 con fontsource, font-display: swap, sin CDN): Anton para títulos de página y de módulo (mayúsculas, letter-spacing 3-6px); JetBrains Mono (300/400/700) para todo lo demás. Cuerpo de 15-16px; etiquetas de 11-13px en mayúsculas con letter-spacing 2-3px; números tabulares en tablas e importes.
+
+Motivos (con moderación): encabezados tipo terminal en cada vista (> ls /pdf, > tail -f /logs…); tarjetas con fondo rojo al 4-7 %, borde --line-red y escuadras rojas en dos esquinas; scanlines/ruido con opacidad ≤ 0.04 solo en el fondo; un logo-retícula sencillo en SVG en la barra lateral. Como máximo un guiño informático por vista (p. ej. "it's always DNS" en el estado vacío de Log-Lens). Prohibido: emojis decorativos, fondos claros, barras de "nivel" con porcentajes, logos de marcas o personajes.
+
+Sistema de componentes común (un solo CSS/JS compartido, no estilos sueltos por módulo): layout con barra lateral colapsable (iconos SVG propios + texto, estado activo en rojo) y header con breadcrumb; botones (primario, secundario, peligro, deshabilitado, cargando), inputs, selects, toggles y zonas de arrastre de archivos con estados hover/focus/error; tablas con orden y filtros; modales y confirmación para acciones destructivas; toasts; estados vacíos con texto útil y acción; skeletons de carga; mensajes de error claros. Espaciado en escala de 4px, radios pequeños (2-4px), transiciones de 120-200 ms.
+
+Accesibilidad y calidad: contraste AA en todo el texto informativo; foco visible (contorno rojo) y navegación completa con teclado; respeta prefers-reduced-motion; responsive real con barra lateral convertida en menú en móvil; sin scroll horizontal en 390px.
+
+Verificación visual (parte de cada módulo y de la verificación final): con Playwright, haz capturas de cada vista a 1440×900 y 390×844, en estado vacío y con datos de ejemplo. Ábrelas y revísalas tú mismo (alineación, jerarquía, espaciado, contraste, textos cortados, coherencia entre módulos) y corrige antes de marcar [x]. Guarda las capturas finales en docs/screenshots/ y enlázalas en el README.

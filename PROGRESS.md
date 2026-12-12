@@ -4,13 +4,18 @@
 
 ## Fases
 - [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
+- [ ] Fase D — Sistema de diseño (SPEC §6; se hace AHORA, antes de seguir con el módulo en curso)
 - [ ] Fase 1 — PDFs (/pdf)
 - [ ] Fase 2 — YouTube a MP3 (/ytmp3)
 - [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
 - [ ] Fase 4 — Calistenia Pro (/calisthenics)
 - [ ] Fase 5 — Gastos (/expenses)
 - [ ] Fase 6 — Ops Hub (/ops)
+- [ ] Fase P — Pulido visual final (adaptar al sistema de diseño los módulos ya hechos sin tocar su lógica; capturas 1440×900 y 390×844 en docs/screenshots/)
 - [ ] Fase 7 — Verificación final, README, portal
+
+## Cambio de alcance (2026-12-12 ~23:30 Madrid)
+- Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.
 
 ## Dónde está todo
 - **LXC 202 `hub`** — 192.168.1.202 (estática), Debian 12, unprivileged, nesting=1 + keyctl=1, 2 núcleos, 2048 MB + 512 MB swap, rootfs 24 GB (local-lvm), onboot. Entra en el job de backup «Mensual todos» (`all`). Acceso de administración: `ssh pve 'pct exec 202 -- …'` (el 200 también puede por SSH, `202.fw` IN 22 desde .200; sin claves de root configuradas aún).
