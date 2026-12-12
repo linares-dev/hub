@@ -1,0 +1,14 @@
+.env
+.env.*
+!.env.example
+data/
+tmp/
+*.db
+*.db-wal
+*.db-shm
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+*.pdf
+*.mp3
