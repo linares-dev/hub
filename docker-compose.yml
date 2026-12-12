@@ -1,0 +1,32 @@
+# Arranque:  docker compose --env-file /srv/homelab-hub/.env up -d --build
+# (el .env real vive FUERA del repo, en /srv/homelab-hub/.env; ver README.md)
+name: homelab-hub
+services:
+  hub:
+    build: .
+    image: homelab-hub:local
+    container_name: homelab-hub
+    restart: unless-stopped
+    user: "10001:10001"
+    env_file: /srv/homelab-hub/.env
+    ports:
+      - "${HUB_PORT:-8080}:8080"
+    volumes:
+      - /srv/homelab-hub/data:/data
+      - /srv/homelab-hub/tmp:/tmp/hub
+      - /srv/homelab-hub/logs:/logs:ro
+    tmpfs:
+      - /tmp:size=64m,mode=1777
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 1g
+    memswap_limit: 1g
+    pids_limit: 256
+    healthcheck:
+      test: ["CMD", "python", "-c", "import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3).status == 200 else 1)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s

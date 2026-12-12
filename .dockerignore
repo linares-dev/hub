@@ -1,0 +1,11 @@
+.git
+.gitignore
+tests
+docs
+*.md
+.env*
+data
+tmp
+__pycache__
+*.pyc
+.pytest_cache

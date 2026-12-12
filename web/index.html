@@ -4,33 +4,32 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#000000">
   <title>Homelab Hub</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/css/tokens.css">
+  <link rel="stylesheet" href="/static/css/fonts.css">
   <link rel="stylesheet" href="/static/css/app.css">
+  <link rel="preload" href="/static/fonts/anton-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/static/fonts/jetbrains-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 </head>
 <body>
-  <div class="shell">
-    <aside class="sidebar" id="sidebar">
-      <a class="brand" href="/" data-link><span class="logo" aria-hidden="true"></span><span>Homelab Hub</span></a>
-      <nav aria-label="Módulos">
-        <a href="/pdf" data-link data-nav="/pdf"><span class="ico">▤</span>PDFs</a>
-        <a href="/ytmp3" data-link data-nav="/ytmp3"><span class="ico">♫</span>YouTube a MP3</a>
-        <a href="/calendar" data-link data-nav="/calendar"><span class="ico">▦</span>Calendario</a>
-        <a href="/calisthenics" data-link data-nav="/calisthenics"><span class="ico">⚡</span>Calistenia</a>
-        <a href="/expenses" data-link data-nav="/expenses"><span class="ico">€</span>Gastos</a>
-        <a href="/ops" data-link data-nav="/ops"><span class="ico">⌘</span>Ops Hub</a>
-      </nav>
-      <p class="side-foot">Acceso solo por proxy + Authelia</p>
+  <a class="sr-only" href="#view">Saltar al contenido</a>
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="Navegación principal">
+      <a class="brand" href="/" data-link aria-label="Homelab Hub, inicio"><span id="logo-slot"></span><span class="name txt">Hub</span></a>
+      <nav class="side-nav" id="side-nav"></nav>
+      <div class="side-foot"><button type="button" class="btn secondary sm side-collapse" id="collapse-btn" aria-label="Contraer barra lateral" aria-pressed="false"></button></div>
     </aside>
     <div class="main">
       <header class="topbar">
-        <button id="menu-btn" class="menu-btn" aria-label="Abrir menú" aria-expanded="false">☰</button>
-        <h1 id="view-title">Homelab Hub</h1>
+        <button type="button" class="btn secondary sm icon menu-btn" id="menu-btn" aria-label="Abrir menú" aria-expanded="false" aria-controls="sidebar"></button>
+        <nav class="crumbs" aria-label="Ruta" id="crumbs"></nav>
       </header>
       <main id="view" tabindex="-1"></main>
     </div>
   </div>
-  <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
+  <div id="toasts" class="toasts" role="region" aria-label="Avisos" aria-live="polite"></div>
   <script type="module" src="/static/js/main.js"></script>
 </body>
 </html>

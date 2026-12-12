@@ -1,36 +1,72 @@
-import { clear, h } from "./ui.js";
+import { clear, h, icon, errorBox, skeleton } from "./ui.js";
 
+const NAV = [
+  ["/pdf", "PDFs", "pdf"], ["/ytmp3", "YouTube a MP3", "music"], ["/calendar", "Calendario", "calendar"],
+  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"],
+];
 const VIEWS = {
-  "/": { title: "Homelab Hub", load: () => import("./views/home.js") },
+  "/": { title: "Inicio", load: () => import("./views/home.js") },
   "/pdf": { title: "PDFs", load: () => import("./views/pdf.js") },
   "/ytmp3": { title: "YouTube a MP3", load: () => import("./views/ytmp3.js") },
   "/calendar": { title: "Calendario", load: () => import("./views/calendar.js") },
   "/calisthenics": { title: "Calistenia Pro", load: () => import("./views/calisthenics.js") },
   "/expenses": { title: "Gastos", load: () => import("./views/expenses.js") },
   "/ops": { title: "Ops Hub", load: () => import("./views/ops.js") },
+  "/design": { title: "Sistema de diseño", load: () => import("./views/design.js") },
 };
-const view = document.getElementById("view");
-let cleanup = null;
+const shell = document.getElementById("shell"), view = document.getElementById("view");
+const side = document.getElementById("sidebar"), menuBtn = document.getElementById("menu-btn"), collapseBtn = document.getElementById("collapse-btn");
+let cleanup = null, token = 0;
+
+document.getElementById("logo-slot").append(icon("logo", 28));
+const nav = document.getElementById("side-nav");
+NAV.forEach(([href, label, ic]) => nav.append(h("a", { href, "data-link": "", "data-nav": href, title: label }, icon(ic, 20), h("span", { class: "txt" }, label))));
+menuBtn.append(icon("menu", 16));
+
+function setCollapsed(on) {
+  shell.classList.toggle("collapsed", on);
+  collapseBtn.setAttribute("aria-pressed", String(on));
+  collapseBtn.setAttribute("aria-label", on ? "Expandir barra lateral" : "Contraer barra lateral");
+  clear(collapseBtn).append(icon(on ? "right" : "left", 14), h("span", { class: "txt" }, "Contraer"));
+  try { localStorage.setItem("hub.collapsed", on ? "1" : "0"); } catch (_) { /* modo privado */ }
+}
+let stored = null; try { stored = localStorage.getItem("hub.collapsed"); } catch (_) { /* nada */ }
+setCollapsed(stored === "1");
+collapseBtn.addEventListener("click", () => setCollapsed(!shell.classList.contains("collapsed")));
+
+function closeMenu() { side.classList.remove("open"); menuBtn.setAttribute("aria-expanded", "false"); }
+menuBtn.addEventListener("click", () => { const open = side.classList.toggle("open"); menuBtn.setAttribute("aria-expanded", String(open)); if (open) side.querySelector("a")?.focus(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && side.classList.contains("open")) { closeMenu(); menuBtn.focus(); } });
+document.addEventListener("click", (e) => { if (side.classList.contains("open") && !side.contains(e.target) && e.target !== menuBtn && !menuBtn.contains(e.target)) closeMenu(); });
+
+function crumbs(path, title) {
+  const box = clear(document.getElementById("crumbs"));
+  box.append(h("a", { href: "/", "data-link": "" }, "HUB"));
+  if (path !== "/") box.append(h("span", { class: "sep" }, "/"), h("span", { class: "cur", "aria-current": "page" }, title.toUpperCase()));
+}
 
 async function render(path) {
   const route = VIEWS[path] || VIEWS["/"];
+  const my = ++token;
   if (cleanup) { try { cleanup(); } catch (_) { /* nada */ } cleanup = null; }
   document.title = `${route.title} · Homelab Hub`;
-  document.getElementById("view-title").textContent = route.title;
-  document.querySelectorAll("[data-nav]").forEach((a) => a.classList.toggle("active", a.dataset.nav === path));
-  clear(view);
+  crumbs(VIEWS[path] ? path : "/", route.title);
+  document.querySelectorAll("[data-nav]").forEach((a) => { const on = a.dataset.nav === path; a.classList.toggle("active", on); if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+  clear(view).append(skeleton(4));
   try {
     const mod = await route.load();
+    if (my !== token) return;
+    clear(view);
     cleanup = (await mod.default(view)) || null;
   } catch (e) {
-    view.append(h("div", { class: "card" }, h("h2", {}, "Error al cargar la vista"), h("p", { class: "muted" }, String(e.message || e))));
+    if (my !== token) return;
+    clear(view).append(errorBox(String(e.message || e), () => render(location.pathname)));
     console.error(e);
   }
   closeMenu();
-  view.focus({ preventScroll: true });
+  window.scrollTo(0, 0);
 }
 function navigate(path) { if (path !== location.pathname) history.pushState({}, "", path); render(location.pathname); }
-
 document.addEventListener("click", (ev) => {
   const a = ev.target.closest("a[data-link]");
   if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.button !== 0) return;
@@ -38,9 +74,4 @@ document.addEventListener("click", (ev) => {
   navigate(new URL(a.href).pathname);
 });
 window.addEventListener("popstate", () => render(location.pathname));
-
-const side = document.getElementById("sidebar"), btn = document.getElementById("menu-btn");
-function closeMenu() { side.classList.remove("open"); btn.setAttribute("aria-expanded", "false"); }
-btn.addEventListener("click", () => { const open = side.classList.toggle("open"); btn.setAttribute("aria-expanded", String(open)); });
-
 render(location.pathname);

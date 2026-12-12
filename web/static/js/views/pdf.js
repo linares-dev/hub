@@ -1,82 +1,72 @@
-import { h, clear, api, downloadResponse, guard, toast, tabs } from "../ui.js";
+import { h, clear, api, downloadResponse, guard, tabs, pageHead, card, button, iconButton, field, toggle, dropzone, withLoading, emptyState, icon, saveBlob } from "../ui.js";
 
-function fileList(state, onChange, { reorderable = false } = {}) {
-  const ul = h("ul", { class: "filelist" });
-  const draw = () => {
-    clear(ul);
-    state.files.forEach((f, i) => ul.append(h("li", {},
-      h("span", { class: "grow" }, f.name, " ", h("span", { class: "muted small" }, `${(f.size / 1024).toFixed(0)} KB`)),
-      reorderable && h("button", { class: "ghost", "aria-label": "Subir", disabled: i === 0, onClick: () => { [state.files[i - 1], state.files[i]] = [state.files[i], state.files[i - 1]]; draw(); } }, "↑"),
-      reorderable && h("button", { class: "ghost", "aria-label": "Bajar", disabled: i === state.files.length - 1, onClick: () => { [state.files[i + 1], state.files[i]] = [state.files[i], state.files[i + 1]]; draw(); } }, "↓"),
-      h("button", { class: "ghost", "aria-label": "Quitar", onClick: () => { state.files.splice(i, 1); draw(); } }, "✕"))));
-    onChange && onChange();
-  };
-  draw();
-  return { ul, draw };
+// Lista de archivos con subir/bajar/quitar; `multiple` decide si se acumulan o se reemplazan.
+function filePicker({ accept, multiple, hint, label }) {
+  const state = { files: [] };
+  const list = h("ul", { class: "filelist", "aria-label": "Archivos elegidos" });
+  const zone = dropzone({ accept, multiple, label, hint, onFiles: (fs) => { state.files = multiple ? state.files.concat(fs) : fs; draw(); } });
+  function draw() {
+    clear(list);
+    state.files.forEach((f, i) => list.append(h("li", {}, icon("file", 16), h("span", { class: "nm" }, f.name), h("span", { class: "muted" }, `${Math.max(1, Math.round(f.size / 1024))} KB`),
+      multiple && state.files.length > 1 && iconButton("up", "Subir", () => { [state.files[i - 1], state.files[i]] = [state.files[i], state.files[i - 1]]; draw(); }),
+      multiple && state.files.length > 1 && iconButton("down", "Bajar", () => { [state.files[i + 1], state.files[i]] = [state.files[i], state.files[i + 1]]; draw(); }),
+      iconButton("x", `Quitar ${f.name}`, () => { state.files.splice(i, 1); draw(); }))));
+  }
+  const root = h("div", {}, zone, list);
+  return { root, state, zone, draw };
 }
 
-function picker({ accept, multiple, state, list }) {
-  const input = h("input", { type: "file", accept, multiple, onChange: () => { add(input.files); input.value = ""; } });
-  const add = (files) => { state.files.push(...files); if (!multiple && state.files.length > 1) state.files = [state.files.pop()]; list.draw(); };
-  const drop = h("div", { class: "drop", onDragover: (e) => { e.preventDefault(); drop.classList.add("over"); }, onDragleave: () => drop.classList.remove("over"),
-    onDrop: (e) => { e.preventDefault(); drop.classList.remove("over"); add(e.dataTransfer.files); } },
-    "Arrastra aquí los archivos o ", h("label", { class: "btn" }, "elegir", input));
-  input.style.display = "none";
-  return drop;
-}
-
-async function post(path, fields, files, fname, name) {
+async function post(path, fields, files, name) {
   const fd = new FormData();
   for (const [k, v] of Object.entries(fields)) fd.append(k, v);
-  for (const f of files) fd.append(fname, f);
-  const res = await api(path, { method: "POST", form: fd, raw: true });
-  return res;
+  for (const f of files) fd.append(name, f);
+  return api(path, { method: "POST", form: fd, raw: true });
 }
 
-function tool({ title, desc, accept, multiple, fields, run, reorderable }) {
-  const state = { files: [] };
-  const out = h("div", { class: "muted small" });
-  const btn = h("button", { onClick: async () => {
-    if (!state.files.length) return toast("Añade al menos un archivo", "err");
-    btn.disabled = true; clear(out);
-    await guard(() => run(state.files, out));
-    btn.disabled = false;
-  } }, "Procesar");
-  const list = fileList(state, null, { reorderable });
-  return h("section", { class: "card" }, h("h2", {}, title), h("p", { class: "muted" }, desc),
-    picker({ accept, multiple, state, list }), list.ul, ...(fields || []), h("div", { class: "row" }, btn), out);
+function toolCard({ title, desc, picker, extra = [], run, minFiles = 1 }) {
+  const out = h("div", { class: "muted", role: "status" });
+  const btn = button("Procesar", { icon: "download", onClick: async () => {
+    clear(out);
+    if (picker.state.files.length < minFiles) { picker.zone.setError(minFiles > 1 ? `Añade al menos ${minFiles} archivos` : "Añade un archivo"); return; }
+    await withLoading(btn, () => guard(() => run(picker.state.files, out)));
+  } });
+  return card(title, h("p", { class: "muted" }, desc), picker.root, ...extra, h("div", { class: "row" }, btn), out);
 }
 
 export default function (root) {
-  const pages = {};
-  const mkField = (label, ph, id) => { const i = h("input", { id, placeholder: ph, autocomplete: "off" }); return [h("label", { for: id }, label), i, i]; };
-
-  const [l1, in1] = (() => { const a = mkField("Rango de páginas", "1-3,5,8-", "split-ranges"); return [[a[0], a[1]], a[2]]; })();
-  const sep = h("input", { type: "checkbox", id: "split-sep" });
-  const [l2, in2] = (() => { const a = mkField("Orden de páginas (N o N@giro, separadas por comas)", "3,1@90,2@-90", "reorder-order"); return [[a[0], a[1]], a[2]]; })();
-  const textOut = h("pre", { class: "card md", hidden: true });
+  const ranges = h("input", { type: "text", placeholder: "1-3,5,8-", autocomplete: "off", spellcheck: "false" });
+  const order = h("input", { type: "text", placeholder: "3,1@90,2@-90", autocomplete: "off", spellcheck: "false" });
+  const sep = toggle("Un archivo por rango (ZIP)", false);
+  const textOut = h("pre", { class: "card md", hidden: true, "aria-label": "Texto extraído" });
+  const PDF = "application/pdf,.pdf";
 
   const tools = {
-    merge: tool({ title: "Unir PDFs", desc: "Combina varios PDFs en uno, en el orden de la lista.", accept: "application/pdf,.pdf", multiple: true, reorderable: true,
+    merge: () => toolCard({ title: "Unir PDFs", desc: "Combina varios PDFs en uno, en el orden de la lista.", minFiles: 2,
+      picker: filePicker({ accept: PDF, multiple: true, label: "Arrastra los PDFs o pulsa para elegir", hint: "PDF · mínimo 2" }),
       run: async (files) => downloadResponse(await post("/api/pdf/merge", {}, files, "files"), "unido.pdf") }),
-    split: tool({ title: "Dividir por rango", desc: "Extrae páginas sueltas o rangos. Con «separar», un PDF por rango dentro de un ZIP.", accept: "application/pdf,.pdf", multiple: false,
-      fields: [...l1, h("label", {}, sep, " Separar cada rango en su propio archivo (ZIP)")],
-      run: async (files) => downloadResponse(await post("/api/pdf/split", { ranges: in1.value, separate: sep.checked }, files, "file"), "dividido.pdf") }),
-    reorder: tool({ title: "Reordenar y rotar", desc: "Indica el nuevo orden; añade @90, @180 o @-90 para girar una página.", accept: "application/pdf,.pdf", multiple: false,
-      fields: l2, run: async (files) => downloadResponse(await post("/api/pdf/reorder", { order: in2.value }, files, "file"), "reordenado.pdf") }),
-    text: tool({ title: "Extraer texto", desc: "Texto de todas las páginas (los PDFs escaneados no tienen capa de texto).", accept: "application/pdf,.pdf", multiple: false,
+    split: () => toolCard({ title: "Dividir por rango", desc: "Extrae páginas sueltas o rangos. Un rango abierto («8-») llega hasta la última página.",
+      picker: filePicker({ accept: PDF, multiple: false, label: "Arrastra un PDF o pulsa para elegir" }),
+      extra: [field("Rango de páginas", ranges, { hint: "Ejemplo: 1-3,5,8-" }), h("div", { class: "field" }, sep)],
+      run: async (files) => downloadResponse(await post("/api/pdf/split", { ranges: ranges.value, separate: sep.input.checked }, files, "file"), "dividido.pdf") }),
+    reorder: () => toolCard({ title: "Reordenar y rotar", desc: "Indica el nuevo orden de páginas. Añade @90, @180 o @-90 para girar una.",
+      picker: filePicker({ accept: PDF, multiple: false, label: "Arrastra un PDF o pulsa para elegir" }),
+      extra: [field("Orden", order, { hint: "Ejemplo: 3,1@90,2@-90" })],
+      run: async (files) => downloadResponse(await post("/api/pdf/reorder", { order: order.value }, files, "file"), "reordenado.pdf") }),
+    text: () => toolCard({ title: "Extraer texto", desc: "Texto de todas las páginas. Los PDFs escaneados no tienen capa de texto.",
+      picker: filePicker({ accept: PDF, multiple: false, label: "Arrastra un PDF o pulsa para elegir" }),
+      extra: [textOut],
       run: async (files, out) => {
-        const res = await post("/api/pdf/extract-text", {}, files, "file");
-        const d = await res.json();
+        const d = await (await post("/api/pdf/extract-text", {}, files, "file")).json();
         textOut.hidden = false; textOut.textContent = d.pages.map((p) => `--- Página ${p.page} ---\n${p.text}`).join("\n\n");
-        out.append(`${d.pages.length} páginas. `, h("button", { class: "ghost", onClick: () => { const blob = new Blob([textOut.textContent], { type: "text/plain" }); const a = h("a", { href: URL.createObjectURL(blob), download: "texto.txt" }); document.body.append(a); a.click(); a.remove(); } }, "Descargar .txt"));
+        out.append(`${d.pages.length} páginas. `, button("Descargar .txt", { variant: "secondary", small: true, icon: "download", onClick: () => saveBlob(new Blob([textOut.textContent], { type: "text/plain" }), "texto.txt") }));
       } }),
-    images: tool({ title: "Imágenes a PDF", desc: "PNG/JPG en un solo PDF, una imagen por página y en el orden de la lista.", accept: "image/png,image/jpeg,.png,.jpg,.jpeg", multiple: true, reorderable: true,
+    images: () => toolCard({ title: "Imágenes a PDF", desc: "PNG o JPG en un solo PDF, una imagen por página y en el orden de la lista.",
+      picker: filePicker({ accept: "image/png,image/jpeg,.png,.jpg,.jpeg", multiple: true, label: "Arrastra imágenes o pulsa para elegir", hint: "PNG · JPG" }),
       run: async (files) => downloadResponse(await post("/api/pdf/images-to-pdf", {}, files, "files"), "imagenes.pdf") }),
   };
-  const labels = [["merge", "Unir"], ["split", "Dividir"], ["reorder", "Reordenar/rotar"], ["text", "Extraer texto"], ["images", "Imágenes → PDF"]];
+  const labels = [["merge", "Unir"], ["split", "Dividir"], ["reorder", "Reordenar y rotar"], ["text", "Extraer texto"], ["images", "Imágenes a PDF"]];
   const body = h("div");
-  const show = (id) => { clear(body); body.append(tools[id], id === "text" ? textOut : ""); };
-  root.append(tabs(labels, show), body);
+  const show = (id) => { textOut.hidden = true; clear(body).append(tools[id]()); };
+  root.append(pageHead({ prompt: "ls /pdf", title: "PDFs", lead: "Todo se procesa en memoria: los archivos no se guardan en el servidor." }), tabs(labels, show), body);
   show("merge");
 }

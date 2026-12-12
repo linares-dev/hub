@@ -4,7 +4,7 @@
 
 ## Fases
 - [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
-- [ ] Fase D — Sistema de diseño (SPEC §6; se hace AHORA, antes de seguir con el módulo en curso)
+- [x] Fase D — Sistema de diseño (SPEC §6) — hecha 2026-12-12 23:xx Madrid
 - [ ] Fase 1 — PDFs (/pdf)
 - [ ] Fase 2 — YouTube a MP3 (/ytmp3)
 - [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
@@ -14,8 +14,13 @@
 - [ ] Fase P — Pulido visual final (adaptar al sistema de diseño los módulos ya hechos sin tocar su lógica; capturas 1440×900 y 390×844 en docs/screenshots/)
 - [ ] Fase 7 — Verificación final, README, portal
 
-## Cambio de alcance (2026-12-12 ~23:30 Madrid)
+## Cambio de alcance (2026-12-12, noche)
 - Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.
+
+## Sistema de diseño (Fase D, [x])
+- Tokens: `web/static/css/tokens.css` (único archivo de variables; solo acento `--red`). Fuentes autoalojadas woff2 (`web/static/fonts/`, @fontsource 5.3.1 con integridad npm verificada, SIL OFL): Anton + JetBrains Mono 300/400/700. CSS compartido: `web/static/css/app.css`; componentes JS: `web/static/js/ui.js` (pageHead, card, button, field, toggle, seg, dropzone, dataTable con orden/filtro, modal/confirmDialog, toast, emptyState, skeleton, errorBox, iconos SVG propios, gráficas SVG rojo/grises). Galería: `/design`. Los módulos no llevan estilos propios.
+- Verificación: `tools/visual_check.py BASE OUT [rutas]` (Playwright headless desde el 200: capturas 1440×900 y 390×844, falla con errores de consola/red o scroll horizontal) + interacciones (colapsar barra, modal, menú móvil). Resultado: 0 problemas en `/`, `/pdf` y `/design` en ambos tamaños; capturas revisadas a mano (se corrigió botón de menú visible en escritorio, huecos en rejillas, texto de gráficas diminuto, etiqueta cortada).
+- Despliegue de pruebas: `docker compose --env-file /srv/homelab-hub/.env up -d --build` en `/opt/homelab-hub` (contenedor `homelab-hub`, healthy; `curl :8080/health` → 200). Venv de tests: `/opt/hub-venv` (`python -m pytest`).
 
 ## Dónde está todo
 - **LXC 202 `hub`** — 192.168.1.202 (estática), Debian 12, unprivileged, nesting=1 + keyctl=1, 2 núcleos, 2048 MB + 512 MB swap, rootfs 24 GB (local-lvm), onboot. Entra en el job de backup «Mensual todos» (`all`). Acceso de administración: `ssh pve 'pct exec 202 -- …'` (el 200 también puede por SSH, `202.fw` IN 22 desde .200; sin claves de root configuradas aún).

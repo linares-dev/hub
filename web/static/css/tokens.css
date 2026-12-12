@@ -1,0 +1,27 @@
+/* Tokens del sistema de diseño (SPEC §6). Único acento: --red. No añadir otros colores de acento. */
+:root {
+  --bg-0: #000000;
+  --bg-1: #070708;
+  --bg-2: #0b0b0d;
+  --surface: #0d0d0d;
+  --line: #2a2a2a;
+  --line-red: #3a1414;
+  --red: #FF2A2A;
+  --red-hot: #FF3A3A;
+  --text: #e8e8e8;
+  --text-2: #cfcfcf;
+  --muted: #8a8a8a;
+  --deco: #555555;           /* solo decoración, nunca información */
+
+  --red-04: rgba(255, 42, 42, .04);
+  --red-07: rgba(255, 42, 42, .07);
+  --red-18: rgba(255, 42, 42, .18);
+
+  --font-display: "Anton", Impact, "Arial Narrow", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 20px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  --r1: 2px; --r2: 4px;
+  --t-fast: 120ms; --t-base: 200ms;
+  --side-w: 232px; --side-w-collapsed: 60px;
+}
