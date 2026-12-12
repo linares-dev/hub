@@ -7,7 +7,7 @@
 - [x] Fase D — Sistema de diseño (SPEC §6) — hecha 2026-12-12 23:xx Madrid
 - [x] Fase 1 — PDFs (/pdf) — backend (`app/routers/pdf.py`, `app/services/pdfops.py`, `app/uploads.py`), vista `web/static/js/views/pdf.js`; verificado con pytest (95 OK, incluye allowlist por IP, magic bytes, rangos, path traversal) y `tools/e2e_pdf.py` (subir, unir, descargar, errores)
 - [x] Fase 2 — YouTube a MP3 (/ytmp3) — `app/services/ytqueue.py` (validación/canonización de URL, cola con workers, TTL), `app/routers/ytmp3.py`, vista `views/ytmp3.js`; 75 tests propios (URLs, path traversal, TTL, cola, errores); e2e real con yt-dlp 2026.12.06: «Me at the zoo» → MP3 válido (ID3, 128 kbps, 19 s); actualización sin rebuild probada
-- [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
+- [x] Fase 3 — Calendario + webhook de Grafana (/calendar) — `routers/{calendar,webhooks}.py`, `services/notify.py` (SMTP con dry-run automático), `views/calendar.js` (mes/semana/agenda, CRUD, panel de alertas); 52 tests nuevos (token en ambas cabeceras, fail-closed, dedupe por fingerprint, firing/resolved, SMTP simulado y caído, CRUD y validación); e2e Playwright en escritorio y móvil (evento alta/edición/borrado, alerta por webhook, sin errores de consola). Bug real hallado y corregido: `database is locked` en WAL con `BEGIN` diferido (ahora `BEGIN IMMEDIATE`, test de regresión)
 - [ ] Fase 4 — Calistenia Pro (/calisthenics)
 - [ ] Fase 5 — Gastos (/expenses)
 - [ ] Fase 6 — Ops Hub (/ops)

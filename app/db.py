@@ -66,7 +66,9 @@ def get_db() -> Iterator[sqlite3.Connection]:
     """Dependencia de FastAPI: una conexión por petición; transacción confirmada si no hay excepción."""
     conn = connect()
     try:
-        conn.execute("BEGIN")
+        # IMMEDIATE: toma el bloqueo de escritura al empezar y espera con busy_timeout. Con BEGIN diferido, leer y luego
+        # escribir tras el commit de otra conexión falla al instante con «database is locked» (conflicto de snapshot en WAL).
+        conn.execute("BEGIN IMMEDIATE")
         yield conn
         conn.execute("COMMIT")
     except Exception:
