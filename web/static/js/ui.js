@@ -167,8 +167,8 @@ export function button(label, { variant = "primary", onClick, icon: ic, small, t
   const b = h("button", { type, class: `btn ${variant === "primary" ? "" : variant} ${small ? "sm" : ""}`.trim(), disabled, "aria-label": ariaLabel, onClick }, ic && icon(ic, small ? 14 : 16), label && h("span", {}, label));
   return b;
 }
-export function iconButton(name, label, onClick, variant = "secondary") {
-  return h("button", { type: "button", class: `btn ${variant} sm icon`, "aria-label": label, title: label, onClick }, icon(name, 14));
+export function iconButton(name, label, onClick, variant = "secondary", disabled = false) {
+  return h("button", { type: "button", class: `btn ${variant} sm icon`, "aria-label": label, title: label, disabled, onClick }, icon(name, 14));
 }
 export async function withLoading(btn, fn) {   // estado «cargando» del botón mientras dura la acción
   btn.classList.add("loading"); btn.disabled = true;

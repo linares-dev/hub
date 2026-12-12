@@ -5,7 +5,7 @@
 ## Fases
 - [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
 - [x] Fase D — Sistema de diseño (SPEC §6) — hecha 2026-12-12 23:xx Madrid
-- [ ] Fase 1 — PDFs (/pdf)
+- [x] Fase 1 — PDFs (/pdf) — backend (`app/routers/pdf.py`, `app/services/pdfops.py`, `app/uploads.py`), vista `web/static/js/views/pdf.js`; verificado con pytest (95 OK, incluye allowlist por IP, magic bytes, rangos, path traversal) y `tools/e2e_pdf.py` (subir, unir, descargar, errores)
 - [ ] Fase 2 — YouTube a MP3 (/ytmp3)
 - [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
 - [ ] Fase 4 — Calistenia Pro (/calisthenics)

@@ -8,8 +8,8 @@ function filePicker({ accept, multiple, hint, label }) {
   function draw() {
     clear(list);
     state.files.forEach((f, i) => list.append(h("li", {}, icon("file", 16), h("span", { class: "nm" }, f.name), h("span", { class: "muted" }, `${Math.max(1, Math.round(f.size / 1024))} KB`),
-      multiple && state.files.length > 1 && iconButton("up", "Subir", () => { [state.files[i - 1], state.files[i]] = [state.files[i], state.files[i - 1]]; draw(); }),
-      multiple && state.files.length > 1 && iconButton("down", "Bajar", () => { [state.files[i + 1], state.files[i]] = [state.files[i], state.files[i + 1]]; draw(); }),
+      multiple && state.files.length > 1 && iconButton("up", "Subir", () => { [state.files[i - 1], state.files[i]] = [state.files[i], state.files[i - 1]]; draw(); }, "secondary", i === 0),
+      multiple && state.files.length > 1 && iconButton("down", "Bajar", () => { [state.files[i + 1], state.files[i]] = [state.files[i], state.files[i + 1]]; draw(); }, "secondary", i === state.files.length - 1),
       iconButton("x", `Quitar ${f.name}`, () => { state.files.splice(i, 1); draw(); }))));
   }
   const root = h("div", {}, zone, list);
