@@ -1,9 +1,9 @@
 # PROGRESS — Homelab Hub
 
-Última actualización: 2026-12-12 22:3x Europe/Madrid (preparación; todavía sin código de módulos).
+Última actualización: 2026-12-12 ~22:50 Europe/Madrid. Fase 0 aplicada; todavía sin código de módulos.
 
 ## Fases
-- [~] Fase 0 — Infraestructura (preparada; esperando OK del usuario, ver «Bloqueos»)
+- [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
 - [ ] Fase 1 — PDFs (/pdf)
 - [ ] Fase 2 — YouTube a MP3 (/ytmp3)
 - [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
@@ -12,29 +12,32 @@
 - [ ] Fase 6 — Ops Hub (/ops)
 - [ ] Fase 7 — Verificación final, README, portal
 
-## Rutas (LXC 102 `web`, 192.168.1.103)
-- Código: `/var/www/portfolio/proyectos/homelab-hub/` (= `https://web.lab.home.arpa/index.php?dir=proyectos`; vhost `portfolio` de nginx, `root /var/www/portfolio`; el explorador `index.php` lista `proyectos/`). Git inicializado aquí (rama `main`, sin remoto).
-- Datos/tmp: `/srv/homelab-hub/data` y `/srv/homelab-hub/tmp` (dueño uid 10001, 750). `.env` real: `/srv/homelab-hub/.env` (root:root, 600, con `WEBHOOK_TOKEN` y `LOG_TOKEN` ya generados; no está en el repo).
-- Compose: rutas absolutas y `docker compose --env-file /srv/homelab-hub/.env up -d --build`.
-- Acceso al 102 desde el 200: solo `ssh pve 'pct exec 102 -- …'` (sin SSH root).
-
-## Servidor web y protección (comprobado 2026-12-12)
-- nginx `portfolio`: `location ~ /\. { return 404; }` → bloquea `.env` y `.git` dentro de `proyectos/` (probado, ver «Verificaciones»). PHP solo se ejecuta para `/index.php` y `/trezor/`; el resto de `proyectos/` se sirve como estático (código y SPEC legibles tras login).
-- `web.lab.home.arpa` ya está detrás de Authelia (two_factor) desde 2026-12-12 21:22 UTC: regla `domain: web.lab.home.arpa` añadida tras la de `/trezor` en `access_control`, y `import authelia` en el `handle` general del vhost de Caddy. Copias en atlas: `/opt/stacks/caddy/Caddyfile.bak-webauth-20261212-2122` y `/opt/stacks/authelia/config/configuration.yml.bak-webauth-20261212-2122`; snapshot `pre-claude-20261212-2121` de la VM 100. Authelia se reinició (cierra sesiones).
-- Dominio propuesto del Hub: `hub.lab.home.arpa`. **No hace falta tocar AdGuard**: ya existe el rewrite `*.lab.home.arpa → 100.116.174.53` en dns1 y dns2, y Caddy emite el certificado con la CA `lab` (`import lab_tls`) al declarar el vhost.
-- Puerto: nginx del 102 escucha solo en 80 (3306/25 en loopback, 22); **8080 libre**.
+## Dónde está todo
+- **LXC 202 `hub`** — 192.168.1.202 (estática), Debian 12, unprivileged, nesting=1 + keyctl=1, 2 núcleos, 2048 MB + 512 MB swap, rootfs 24 GB (local-lvm), onboot. Entra en el job de backup «Mensual todos» (`all`). Acceso de administración: `ssh pve 'pct exec 202 -- …'` (el 200 también puede por SSH, `202.fw` IN 22 desde .200; sin claves de root configuradas aún).
+- **Repo principal:** `/opt/homelab-hub/` (rama `main`, sin remoto; historial movido desde el 102, commit raíz `7e0e061`).
+- **Datos/tmp/.env:** `/srv/homelab-hub/{data,tmp}` (uid 10001, 750) y `/srv/homelab-hub/.env` (root, 600; `TZ`, `WEBHOOK_TOKEN`, `LOG_TOKEN`). Compose con rutas absolutas y `--env-file /srv/homelab-hub/.env`.
+- **Espejo de solo lectura en el 102:** `/var/www/portfolio/proyectos/homelab-hub/` = `https://web.lab.home.arpa/index.php?dir=proyectos` (tras Authelia). Mecanismo: hook `post-commit` → `/usr/local/bin/hub-mirror` (rsync/SSH, clave `/root/.mirror/ed25519`, host key del 102 fijada en `/root/.mirror/known_hosts`) → usuario `hubmirror` del 102 (`rrsync -wo` en ese directorio, `from=192.168.1.202`). Excluye `/.git /.env /data /tmp`, BDs, PDFs, MP3, `node_modules`, `__pycache__`. Log: `/var/log/hub-mirror.log`. Los hooks no se versionan (si se reclona el repo hay que recrearlo). En el 102: `10-portal.conf` con `AllowUsers portalpush hubmirror` (copia `/root/10-portal.conf.bak-20261212`) y regla IN 22 desde .202 en `102.fw` (copia `/root/102.fw.bak-20261212-hubmirror` en el host).
+- **Proxy:** `https://hub.lab.home.arpa` → `192.168.1.202:8080` (Caddy en atlas, `import authelia`, sin `proxy_auth`) y regla `two_factor` para `hub.lab.home.arpa` en Authelia. Sin login → 302 a `auth.lab` (comprobado; con la app aún sin desplegar, tras el login daría 502). DNS: el wildcard `*.lab.home.arpa` de AdGuard ya lo cubre; certificado de la CA `lab` automático. Copias en atlas: `Caddyfile.bak-hub-20261212-2146` y `configuration.yml.bak-hub-20261212-2146`; snapshot `pre-claude-20261212-2139` de la VM 100. Authelia no admite recarga de `access_control` en caliente: se reinició (cierra sesiones).
+- **Firewall `202.fw`** (policy DROP): IN 8080 solo desde .104, .105 y .200; IN 22 e ICMP solo desde .200; OUT: DNS 1.1.1.1/9.9.9.9, TCP 80/443 y SSH a .103; red privada bloqueada. **587 cerrado: correo en dry-run.** IPv6 desactivado dentro.
+- **Software instalado en el 202:** Docker CE 29.10.2 + compose v5.8.1 (repo oficial, huella de la clave comprobada), ffmpeg 5.1.9, Python 3.11.2, pytest 7.2.1, git, rsync, sqlite3 (probado `docker run hello-world`).
+- **Puerto:** 8080 libre en el 202 (no hay otro servidor web allí).
+- **Allowlist por IP en la app:** definida en `SPEC.md` §0 (.104 y .200 todo; .105 solo `POST /api/webhooks/grafana`; `/health` para todos; resto 403) con tests obligatorios.
 
 ## Portal (accesos directos)
-- Se definen en `enlaces:` de `/root/homelab/portal/topologia.yaml` (LXC 200, repo `homelab-admin`), formato `- {nombre: "X", url: "https://…/"}`; **sin iconos ni estilos por enlace** (`static/app.js` los pinta todos igual como `<a>` en `nav.links`).
-- `gen.py` (timer `portal-gen`, cada 5 min) los copia a `status.json` y lo sube por rsync al 102 (`/var/www/portal`). Copia previa a editar: `cp portal/topologia.yaml portal/topologia.yaml.bak-<ts>` y commit en el repo del homelab.
-- Las sondas (`sondas:` en el mismo fichero) se pueden añadir también (p. ej. `hub.lab`).
+- Se definen en `enlaces:` de `/root/homelab/portal/topologia.yaml` (LXC 200, repo `homelab-admin`), formato `- {nombre: "X", url: "https://…/"}`; sin iconos ni estilos por enlace (`static/app.js` los pinta todos igual en `nav.links`). `gen.py` (timer `portal-gen`, 5 min) los vuelca a `status.json` y lo sube por rsync al 102. Antes de editar: `cp portal/topologia.yaml portal/topologia.yaml.bak-<ts>`; commit en el repo del homelab. Las sondas están en el mismo fichero (`sondas:`); falta añadir la de `hub.lab` cuando la app responda.
 
 ## Decisiones
-- Webhook de Grafana: **llamada directa por IP interna** (`http://192.168.1.103:8080/api/webhooks/grafana`, token en `X-Webhook-Token`), sin bypass en Authelia; requiere regla IN 8080 desde 192.168.1.105 en `102.fw` (ver bloqueos). Más simple y no abre ninguna excepción en Authelia.
-- Usuario de la app: uid/gid 10001 (no-root) dentro del contenedor.
+- Webhook de Grafana por IP interna con token (sin bypass en Authelia); la allowlist limita .105 a esa ruta.
+- Usuario de la app en el contenedor: uid/gid 10001. Sesiones de Authelia: todo `hub.lab` exige two_factor.
+- `web.lab.home.arpa` queda protegido tal como está (decisión del usuario).
 
-## Bloqueos (necesitan OK del usuario)
-Ver lista de la fase 0 en la respuesta de preparación: recursos del 102, `keyctl=1`, firewall 102.fw, vhost Caddy `hub.lab`, regla Authelia `hub.lab`, backup de `/srv/homelab-hub/data`, SMTP saliente.
+## Pendientes fuera del Hub (no tocar esta noche, decisión del usuario)
+- Error del último vzdump del 102 («`/root/vzdump-copia-prueba.sh job-end` failed: exit code 1», envoltorio de prueba del hook).
+- 10 paquetes pendientes de actualizar en el host `pvt`.
+
+## Bloqueos
+- Ninguno ahora. Correo SMTP: dry-run hasta que el usuario lo configure (el 587 está cerrado en `202.fw`).
+- Con OK del usuario más adelante: alerta real de Grafana, acceso final por el proxy con la app desplegada.
 
 ## Verificaciones
-- 2026-12-12: curl sin sesión a `web.lab` y `web.lab/index.php?dir=proyectos` → 302 a `auth.lab`; portal/auth/grafana/vault/pve/test igual que antes.
+- 2026-12-12: curl sin sesión → `web.lab`, `web.lab/index.php?dir=proyectos` y `hub.lab` dan 302 a `auth.lab`; portal, auth, grafana, vault, pve y test igual que antes.
