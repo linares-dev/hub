@@ -6,7 +6,7 @@
 - [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
 - [x] Fase D — Sistema de diseño (SPEC §6) — hecha 2026-12-12 23:xx Madrid
 - [x] Fase 1 — PDFs (/pdf) — backend (`app/routers/pdf.py`, `app/services/pdfops.py`, `app/uploads.py`), vista `web/static/js/views/pdf.js`; verificado con pytest (95 OK, incluye allowlist por IP, magic bytes, rangos, path traversal) y `tools/e2e_pdf.py` (subir, unir, descargar, errores)
-- [ ] Fase 2 — YouTube a MP3 (/ytmp3)
+- [x] Fase 2 — YouTube a MP3 (/ytmp3) — `app/services/ytqueue.py` (validación/canonización de URL, cola con workers, TTL), `app/routers/ytmp3.py`, vista `views/ytmp3.js`; 75 tests propios (URLs, path traversal, TTL, cola, errores); e2e real con yt-dlp 2026.12.06: «Me at the zoo» → MP3 válido (ID3, 128 kbps, 19 s); actualización sin rebuild probada
 - [ ] Fase 3 — Calendario + webhook Grafana (/calendar)
 - [ ] Fase 4 — Calistenia Pro (/calisthenics)
 - [ ] Fase 5 — Gastos (/expenses)
@@ -21,6 +21,11 @@
 - Tokens: `web/static/css/tokens.css` (único archivo de variables; solo acento `--red`). Fuentes autoalojadas woff2 (`web/static/fonts/`, @fontsource 5.3.1 con integridad npm verificada, SIL OFL): Anton + JetBrains Mono 300/400/700. CSS compartido: `web/static/css/app.css`; componentes JS: `web/static/js/ui.js` (pageHead, card, button, field, toggle, seg, dropzone, dataTable con orden/filtro, modal/confirmDialog, toast, emptyState, skeleton, errorBox, iconos SVG propios, gráficas SVG rojo/grises). Galería: `/design`. Los módulos no llevan estilos propios.
 - Verificación: `tools/visual_check.py BASE OUT [rutas]` (Playwright headless desde el 200: capturas 1440×900 y 390×844, falla con errores de consola/red o scroll horizontal) + interacciones (colapsar barra, modal, menú móvil). Resultado: 0 problemas en `/`, `/pdf` y `/design` en ambos tamaños; capturas revisadas a mano (se corrigió botón de menú visible en escritorio, huecos en rejillas, texto de gráficas diminuto, etiqueta cortada).
 - Despliegue de pruebas: `docker compose --env-file /srv/homelab-hub/.env up -d --build` en `/opt/homelab-hub` (contenedor `homelab-hub`, healthy; `curl :8080/health` → 200). Venv de tests: `/opt/hub-venv` (`python -m pytest`).
+
+## Notas de YouTube a MP3
+- yt-dlp reciente necesita un runtime JS para YouTube: se instala **Deno** vía el paquete PyPI `deno` (en el venv de la imagen) y se pasa `--js-runtimes deno`. Versiones en la imagen: yt-dlp 2026.12.06, ffmpeg 7.1.6, deno 2.9.9.
+- Actualizar yt-dlp SIN reconstruir: `docker exec homelab-hub pip install --no-cache-dir --target /data/tools -U "yt-dlp[default]"` (el código antepone `/data/tools` al PYTHONPATH de cada descarga; no hace falta reiniciar). Volver a la versión de la imagen: borrar `/srv/homelab-hub/data/tools`.
+- Temporales en `/srv/homelab-hub/tmp/ytmp3/<job>/`, borrados a los `YT_TTL_MINUTES` (60 por defecto); la limpieza corre cada minuto.
 
 ## Dónde está todo
 - **LXC 202 `hub`** — 192.168.1.202 (estática), Debian 12, unprivileged, nesting=1 + keyctl=1, 2 núcleos, 2048 MB + 512 MB swap, rootfs 24 GB (local-lvm), onboot. Entra en el job de backup «Mensual todos» (`all`). Acceso de administración: `ssh pve 'pct exec 202 -- …'` (el 200 también puede por SSH, `202.fw` IN 22 desde .200; sin claves de root configuradas aún).
