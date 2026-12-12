@@ -220,3 +220,9 @@ dialog.modal.danger{border-color:var(--red)}
 
 .row+.row,.row+.field,.field+.row{margin-top:var(--s3)}
 .row>.mod{margin:0}
+
+/* ---------- Utilidades compartidas añadidas por el módulo de calistenia ---------- */
+.small{font-size:13px}
+ul.plain{list-style:none;margin:0;padding:0}ul.plain li{padding:var(--s2) 0;border-bottom:1px solid var(--line)}ul.plain li:last-child{border-bottom:0}
+.skill.done{opacity:.85}
+select optgroup{color:var(--muted);font-style:normal}select option{color:var(--text);background:var(--bg-2)}
