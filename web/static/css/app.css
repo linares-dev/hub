@@ -226,3 +226,14 @@ dialog.modal.danger{border-color:var(--red)}
 ul.plain{list-style:none;margin:0;padding:0}ul.plain li{padding:var(--s2) 0;border-bottom:1px solid var(--line)}ul.plain li:last-child{border-bottom:0}
 .skill.done{opacity:.85}
 select optgroup{color:var(--muted);font-style:normal}select option{color:var(--text);background:var(--bg-2)}
+
+/* Gráficas: nunca más anchas que 720 px (si no, el texto SVG se escala a tamaños enormes) y KPI compactos en móvil */
+svg.chart{display:block;width:100%;max-width:720px;height:auto}
+.grid.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat .v{white-space:nowrap}
+@media (max-width:640px){
+  .grid.kpis{gap:var(--s2)}
+  .grid.kpis .card{padding:var(--s3)}
+  .grid.kpis .stat .v{font-size:19px;letter-spacing:1px}
+  .grid.kpis .stat .k{letter-spacing:1px;font-size:10px}
+}
