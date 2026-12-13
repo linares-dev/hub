@@ -6,6 +6,10 @@ from playwright.sync_api import sync_playwright
 
 BASE, OUT, LOG_TOKEN = sys.argv[1].rstrip("/"), Path(sys.argv[2]), sys.argv[3]
 OUT.mkdir(parents=True, exist_ok=True)
+import os
+if os.environ.get("HUB_SCREENSHOTS_WIPE") != "1":
+    sys.exit("Este script BORRA los datos de todos los módulos (eventos, gastos, sesiones, snippets, scripts SQL) para sembrar los de ejemplo.\n"
+             "Úsalo solo contra una instancia de pruebas y con HUB_SCREENSHOTS_WIPE=1.")
 TODAY = dt.date.today()
 DEFAULT_CATS = {"Nómina", "Otros ingresos", "Vivienda", "Suministros", "Seguros", "Suscripciones", "Alimentación", "Transporte", "Ocio", "Salud", "Compras", "Otros gastos"}
 
@@ -34,6 +38,7 @@ def clean():
     for c in call("GET", "/api/expenses/categories")["categories"]:
         if c["name"] not in DEFAULT_CATS: call("DELETE", f"/api/expenses/categories/{c['id']}")
     for s in call("GET", "/api/ops/snippets?limit=500")["snippets"]: call("DELETE", f"/api/ops/snippets/{s['id']}")
+    for s in call("GET", "/api/sqlviz/scripts")["scripts"]: call("DELETE", f"/api/sqlviz/scripts/{s['id']}")
 
 def seed():
     d = lambda n: (TODAY + dt.timedelta(days=n)).isoformat()
@@ -59,6 +64,7 @@ def seed():
         call("POST", "/api/ops/snippets", {"title": title, "kind": kind, "tags": tags, "body": body})
 
 WEBHOOK_TOKEN = sys.argv[4]
+EJEMPLO = Path(__file__).resolve().parent.parent / "docs" / "ejemplo-tienda.sql"
 tmp = Path(tempfile.mkdtemp()); (tmp / "informe-2026.pdf").write_bytes(pdf(2)); (tmp / "anexo.pdf").write_bytes(pdf(3))
 clean()
 with sync_playwright() as p:
@@ -91,6 +97,10 @@ with sync_playwright() as p:
         visit("/expenses", "svg.chart"); shot("expenses-datos")
         visit("/ops", ".md"); shot("ops-snippets-datos")
         pg.get_by_role("tab", name="Log-Lens").click(); pg.wait_for_selector("table.logs"); shot("ops-logs-datos", full=False)
+        clean(); visit("/sqlviz", "text=Aún no hay scripts"); shot("sqlviz-vacio")
+        pg.locator("input[type=file]").set_input_files(str(EJEMPLO)); pg.wait_for_selector("svg.erd .erd-node")
+        pg.locator(".erd-node[data-t=pedidos]").dispatch_event("keydown", {"key": "Enter"}); pg.locator("details.reco summary").click(); pg.wait_for_selector(".reco-item"); pg.evaluate("document.getElementById('toasts').replaceChildren()"); shot("sqlviz-datos")
+        clean()
         ctx.close()
     b.close()
 clean()

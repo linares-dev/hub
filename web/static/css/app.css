@@ -263,3 +263,44 @@ textarea.mono-area{font-family:var(--font-mono);font-size:14px;line-height:1.5;m
 .codeblock pre code{background:none;border:0;padding:0;color:var(--text)}
 table.logs td.msg{font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;min-width:220px}
 @media (max-width:820px){.grid.split{grid-template-columns:minmax(0,1fr)}}
+
+/* ---- Esquema SQL (/sqlviz): diagrama ER, lista de scripts, recomendaciones ---- */
+.sql-list{list-style:none;margin:var(--s4) 0 0;padding:0;display:grid;gap:var(--s2)}
+.sql-list li{border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-2);padding:var(--s3) var(--s4);display:grid;gap:var(--s2);transition:border-color var(--t-fast)}
+.sql-list li.on{border-color:var(--red);background:linear-gradient(var(--red-04),var(--red-04)),var(--bg-2)}
+.sql-name{display:flex;align-items:center;gap:var(--s2);min-width:0}.sql-name .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sql-meta{font-size:12px}
+.erd-tools{margin:var(--s3) 0;justify-content:space-between}.erd-tools select{max-width:260px}
+.erd-wrap{position:relative;height:min(68vh,640px);min-height:340px;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-1);overflow:hidden}
+svg.erd{display:block;width:100%;height:100%;touch-action:none;cursor:grab;user-select:none}svg.erd:active{cursor:grabbing}
+.erd-node{cursor:pointer;outline:none}
+.erd-node .box{fill:var(--surface);stroke:var(--line);stroke-width:1}
+.erd-node .head{fill:var(--red-07);stroke:var(--line-red);stroke-width:1}
+.erd-node text{font-family:var(--font-mono);font-size:11px;fill:var(--text-2);pointer-events:none}
+.erd-node .tname{font-size:13px;font-weight:700;fill:var(--text);letter-spacing:1px}.erd-node .tcount{fill:var(--muted);font-size:11px}
+.erd-node .ctag{fill:var(--muted);font-size:9px;font-weight:700;letter-spacing:1px}.erd-node .ctag.pk,.erd-node .cname.pk{fill:var(--red)}
+.erd-node .ctype{fill:var(--muted)}
+.erd-node:hover .box,.erd-node:focus-visible .box{stroke:var(--text-2)}
+.erd-node.sel .box{stroke:var(--red);stroke-width:2}.erd-node.sel .head{fill:var(--red-18)}
+.erd-node.dim{opacity:.28}
+.erd-edge path{fill:none;stroke:var(--muted);stroke-width:1.4}
+.erd-edge.sug path{stroke-dasharray:6 5}
+.erd-edge .card-lbl{font-family:var(--font-mono);font-size:11px;font-weight:700;fill:var(--text-2);pointer-events:none}
+.erd-edge.hl path{stroke:var(--red);stroke-width:2.2}.erd-edge.hl .card-lbl{fill:var(--red)}
+.erd-edge.dim{opacity:.18}
+.erd-detail{display:grid;gap:var(--s4)}.erd-detail h3.mod{margin:0}
+.linkbtn{background:none;border:0;padding:0;color:var(--red);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.linkbtn:hover{color:var(--red-hot)}
+details.reco{position:relative;margin-top:var(--s4);background:linear-gradient(var(--red-04),var(--red-04)),var(--surface);border:1px solid var(--line-red);border-radius:var(--r2)}
+details.reco>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap;padding:var(--s4) var(--s5);min-height:48px}
+details.reco>summary::-webkit-details-marker{display:none}
+details.reco>summary::before{content:">";color:var(--red);font-weight:700;transition:transform var(--t-fast)}
+details.reco[open]>summary::before{transform:rotate(90deg)}
+details.reco>summary .label{margin:0;color:var(--text)}
+details.reco>summary:focus-visible{outline:2px solid var(--red);outline-offset:-2px}
+.reco-body{padding:0 var(--s5) var(--s5);display:grid;gap:var(--s3)}
+.reco-list{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
+.reco-item{display:flex;gap:var(--s3);align-items:flex-start;flex-wrap:wrap;border:1px solid var(--line);border-radius:var(--r2);background:var(--bg-2);padding:var(--s3)}
+.reco-item.error{border-color:var(--line-red)}.reco-item .badge{flex:none}
+.reco-text{flex:1 1 260px;min-width:0;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){details.reco>summary::before{transition:none}}
+@media (max-width:820px){.erd-wrap{height:62vh}.erd-tools select{max-width:none;flex:1 1 100%}}

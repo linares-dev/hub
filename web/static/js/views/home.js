@@ -7,6 +7,7 @@ const MODS = [
   ["/calisthenics", "Calistenia Pro", "pulse", "Evaluación, progresiones, rutinas y registro."],
   ["/expenses", "Gastos", "euro", "Ingresos, gastos, suscripciones y resumen mensual."],
   ["/ops", "Ops Hub", "terminal", "Snippets y runbooks; Log-Lens."],
+  ["/sqlviz", "Esquema SQL", "database", "Sube un script .sql y míralo como diagrama relacional."],
 ];
 export default function (root) {
   root.append(pageHead({ prompt: "ls /hub", title: "Homelab Hub", lead: "Utilidades del homelab en un solo sitio. Sin cuentas propias: el acceso lo controla Authelia." }),

@@ -1,6 +1,6 @@
 # PROGRESS — Homelab Hub
 
-Última actualización: 2026-12-12 ~22:50 Europe/Madrid. Fase 0 aplicada; todavía sin código de módulos.
+Última actualización: 2026-12-13 ~17:00 Europe/Madrid. Módulos 1–7 completos y verificados; el 7 (Esquema SQL) se añadió a petición del usuario tras cerrar el goal.
 
 ## Fases
 - [x] Fase 0 — Infraestructura (LXC 202, firewall, Docker, espejo, Caddy+Authelia)
@@ -13,6 +13,7 @@
 - [x] Fase 6 — Ops Hub (/ops) — Snippets y runbooks (`routers/ops.py`, Markdown→DOM seguro en `web/static/js/md.js`, sin innerHTML) y Log-Lens (`routers/logs.py`, `services/logparse.py`: lectura inversa paginada con tope de escaneo, fuentes `LOG_SOURCES` solo lectura + API `/api/ops/logs/ingest` con token); 61 tests + e2e Playwright escritorio+móvil (46 comprobaciones, incl. prueba de XSS sin ejecución). Bug hallado y corregido: regex global compartida en llamadas recursivas del renderizador (bucle infinito)
 - [x] Fase P — Pulido visual final — todos los módulos usan el CSS/JS compartido (sin estilos sueltos); revisión de capturas 1440×900 y 390×844 (vacío y con datos) módulo a módulo; correcciones: gráficas ≤720 px, KPI compactos en móvil, horas locales en alertas/snippets, clases compartidas nuevas. Capturas finales en `docs/screenshots/` (34, `tools/screenshots.py`), enlazadas en el README
 - [x] Fase 7 — Verificación final, README y portal — pytest 388 OK, /health 200, 6 vistas sin errores de consola (`tools/check_views.py`), `docker compose build` sin errores, espejo al día y sin secretos, enlaces del portal publicados. Pendiente de tu OK: acceso final tras login en Authelia y alerta real de Grafana (ver Bloqueos)
+- [x] Módulo 7 — Esquema SQL (/sqlviz) — `routers/sqlviz.py`, `services/sqlschema.py` (analizador de texto, no ejecuta nada), migración 007 (`sql_scripts`), vista `views/sqlviz.js` (diagrama SVG propio, arrastrar/zoom/pellizco, detalle, recomendaciones en `<details>` cerrado), `tests/test_sqlviz.py`, `tools/e2e_sqlviz.py`, ejemplo `docs/ejemplo-tienda.sql`, capturas `docs/screenshots/sqlviz-*`
 
 ## Cambio de alcance (2026-12-12, noche)
 - Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.

@@ -2,7 +2,7 @@ import { clear, h, icon, errorBox, skeleton } from "./ui.js";
 
 const NAV = [
   ["/pdf", "PDFs", "pdf"], ["/ytmp3", "YouTube a MP3", "music"], ["/calendar", "Calendario", "calendar"],
-  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"],
+  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"], ["/sqlviz", "Esquema SQL", "database"],
 ];
 const VIEWS = {
   "/": { title: "Inicio", load: () => import("./views/home.js") },
@@ -12,6 +12,7 @@ const VIEWS = {
   "/calisthenics": { title: "Calistenia Pro", load: () => import("./views/calisthenics.js") },
   "/expenses": { title: "Gastos", load: () => import("./views/expenses.js") },
   "/ops": { title: "Ops Hub", load: () => import("./views/ops.js") },
+  "/sqlviz": { title: "Esquema SQL", load: () => import("./views/sqlviz.js") },
   "/design": { title: "Sistema de diseño", load: () => import("./views/design.js") },
 };
 const shell = document.getElementById("shell"), view = document.getElementById("view");

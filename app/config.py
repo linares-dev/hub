@@ -54,6 +54,11 @@ class Settings:
     yt_tools_dir: Path
     log_sources: dict[str, Path]
     log_max_scan_mb: int
+    sql_max_mb: int
+
+    @property
+    def sql_max_bytes(self) -> int:
+        return min(self.sql_max_mb, self.max_upload_mb) * 1024 * 1024
 
     @property
     def max_upload_bytes(self) -> int:
@@ -90,4 +95,5 @@ def get_settings() -> Settings:
         yt_tools_dir=Path(e("YT_TOOLS_DIR", str(data_dir / "tools"))),
         log_sources=_sources(e("LOG_SOURCES", "")),
         log_max_scan_mb=_int("LOG_MAX_SCAN_MB", 16, 1, 512),
+        sql_max_mb=_int("SQL_MAX_MB", 10, 1, 100),
     )

@@ -12,6 +12,7 @@ La app **no tiene login propio**: solo es accesible a través del proxy con Auth
 | `/calisthenics` | Evaluación inicial, mapa de progresión, rutinas por día/foco, registro de series y gráficas. |
 | `/expenses` | Ingresos, gastos por categoría, suscripciones recurrentes, resumen mensual y avisos de renovación (importes en céntimos). |
 | `/ops` | Snippets y runbooks (Markdown saneado, etiquetas, copiar en un clic) y Log-Lens (filtros por nivel, servicio, texto y fechas). |
+| `/sqlviz` | Sube un script `.sql` (MySQL/MariaDB, PostgreSQL o SQLite), lo guarda y dibuja su esquema como diagrama relacional con recomendaciones. **Nunca lo ejecuta.** Se puede borrar desde la web. |
 
 ## Arranque
 
@@ -47,6 +48,7 @@ curl -fsS http://127.0.0.1:8080/health        # {"status":"ok","db":"ok","schema
 | `YT_TOOLS_DIR` | `<data>/tools` | Dónde se instala un yt-dlp actualizado (ver más abajo). |
 | `LOG_SOURCES` | vacío | Ficheros de log para Log-Lens: `nombre=/ruta/fichero.log;otro=/ruta/otro.log`. Rutas concretas montadas en solo lectura (el compose monta `/srv/homelab-hub/logs` en `/logs:ro`); nunca `/var/log` entero. |
 | `LOG_MAX_SCAN_MB` | `16` | Tope de lectura por petición de Log-Lens. |
+| `SQL_MAX_MB` | `10` | Tamaño máximo de un script SQL (nunca más que `MAX_UPLOAD_MB`). |
 
 ## Contact point de Grafana (con token)
 
@@ -78,8 +80,8 @@ app/                 backend FastAPI
   main.py            composición de la app, routers, SPA y cabeceras
   security.py        allowlist por IP, tokens, cabeceras, nombres de fichero y rutas seguras
   db.py, migrations/ SQLite WAL + migraciones versionadas (NNN_nombre.sql)
-  routers/           un router por módulo (pdf, ytmp3, calendar, webhooks, calisthenics, expenses, ops, logs, health)
-  services/          lógica de cada módulo (pdfops, ytqueue, notify, expenses_svc, logparse, …)
+  routers/           un router por módulo (pdf, ytmp3, calendar, webhooks, calisthenics, expenses, ops, logs, sqlviz, health)
+  services/          lógica de cada módulo (pdfops, ytqueue, notify, expenses_svc, logparse, sqlschema, …)
   backup.py          copia en caliente de la BD
 web/                 SPA (index.html + static/{css,js,fonts}); tokens.css es la única fuente de colores
 tests/               pytest (allowlist, webhook, módulos, seguridad)
@@ -87,6 +89,14 @@ tools/               e2e con Playwright, capturas y backup.sh
 docs/screenshots/    capturas de cada vista (1440×900 y 390×844)
 Dockerfile, docker-compose.yml, .env.example, SPEC.md, PROGRESS.md
 ```
+
+## Esquema SQL (`/sqlviz`)
+
+- **Qué hace:** sube un `.sql` (volcado de `mysqldump`/`pg_dump`/SQLite o un script de esquema). Se analiza como **texto** con un lector propio (`app/services/sqlschema.py`): `CREATE TABLE`, claves primarias y foráneas (también las añadidas con `ALTER TABLE`), únicos, índices y vistas. `INSERT`, `COPY`, `DROP`, funciones y el resto se descartan sin interpretarlos. Ninguna sentencia llega nunca a una base de datos.
+- **Diagrama:** tablas arrastrables, relaciones `N:1`/`1:1`, zoom (botones, Ctrl + rueda o pellizco), selección con resalte y panel de detalle (columnas, claves, índices, quién referencia a quién). Las relaciones **sugeridas** (columnas `x_id` sin clave foránea) se pueden mostrar en trazo discontinuo.
+- **Recomendaciones:** desplegable cerrado por defecto (se construye al abrirlo). Errores (referencias a tablas o columnas inexistentes, tipos distintos en una relación, tablas o columnas duplicadas), avisos (sin clave primaria, dinero en `float`, contraseñas en `varchar` corto, dependencias circulares) y mejoras (clave foránea sin índice, índices redundantes, relaciones implícitas, tablas aisladas).
+- **Guardado y borrado:** el script se guarda en la BD del Hub (`hub.db`, entra en las copias de seguridad) hasta que lo borres con el botón de la papelera. Máx. 50 scripts; el mismo contenido no se guarda dos veces. Se rechazan los binarios (415), lo vacío o sin tablas (422) y lo que pase de `SQL_MAX_MB` (413).
+- Ejemplo con fallos a propósito: `docs/ejemplo-tienda.sql`.
 
 ## Seguridad
 
@@ -128,8 +138,9 @@ curl -fsS http://127.0.0.1:8080/health
 
 ```bash
 /opt/hub-venv/bin/python -m pytest              # backend (incluye la allowlist por IP y la seguridad)
-python tools/e2e_calendar.py BASE OUT TOKEN     # e2e con Playwright por módulo (e2e_pdf, e2e_ytmp3, e2e_calisthenics, e2e_expenses, e2e_ops)
-python tools/screenshots.py BASE docs/screenshots LOG_TOKEN WEBHOOK_TOKEN
+python tools/e2e_calendar.py BASE OUT TOKEN     # e2e con Playwright por módulo (e2e_pdf, e2e_ytmp3, e2e_calisthenics, e2e_expenses, e2e_ops, e2e_sqlviz)
+python tools/check_views.py BASE                # las vistas cargan sin errores de consola ni scroll horizontal
+HUB_SCREENSHOTS_WIPE=1 python tools/screenshots.py BASE docs/screenshots LOG_TOKEN WEBHOOK_TOKEN   # BORRA los datos: solo en una instancia de pruebas
 ```
 
 ## Capturas
@@ -145,4 +156,5 @@ Cada vista a 1440×900 (escritorio) y 390×844 (móvil), vacía y con datos de e
 | Calistenia | [vacío](docs/screenshots/calisthenics-vacio-1440x900.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-1440x900.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-1440x900.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-1440x900.png) | [vacío](docs/screenshots/calisthenics-vacio-390x844.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-390x844.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-390x844.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-390x844.png) |
 | Gastos | [vacío](docs/screenshots/expenses-vacio-1440x900.png) · [datos](docs/screenshots/expenses-datos-1440x900.png) | [vacío](docs/screenshots/expenses-vacio-390x844.png) · [datos](docs/screenshots/expenses-datos-390x844.png) |
 | Ops · snippets | [vacío](docs/screenshots/ops-snippets-vacio-1440x900.png) · [datos](docs/screenshots/ops-snippets-datos-1440x900.png) | [vacío](docs/screenshots/ops-snippets-vacio-390x844.png) · [datos](docs/screenshots/ops-snippets-datos-390x844.png) |
+| Esquema SQL | [vacío](docs/screenshots/sqlviz-vacio-1440x900.png) · [datos](docs/screenshots/sqlviz-datos-1440x900.png) | [vacío](docs/screenshots/sqlviz-vacio-390x844.png) · [datos](docs/screenshots/sqlviz-datos-390x844.png) |
 | Ops · Log-Lens | [vacío](docs/screenshots/ops-logs-vacio-1440x900.png) · [datos](docs/screenshots/ops-logs-datos-1440x900.png) | [vacío](docs/screenshots/ops-logs-vacio-390x844.png) · [datos](docs/screenshots/ops-logs-datos-390x844.png) |

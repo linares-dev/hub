@@ -32,6 +32,8 @@ Suite web self-hosted de utilidades para el homelab. Monorepo modular que arranc
    - Snippets & Runbooks: buscador con etiquetas, Markdown renderizado y sanitizado contra XSS, copiar en un clic, CRUD en SQLite.
    - Log-Lens: filtros por nivel (ERROR/WARN/INFO), servicio, texto y fechas. Lee logs montados en solo lectura (rutas concretas en .env/compose, nunca /var/log entero) o recibe entradas por API protegida con token. Nunca ejecuta comandos del sistema desde el navegador. Lectura paginada, sin cargar archivos enteros en memoria.
 
+7. Esquema SQL (/sqlviz), añadido el 2026-12-13 a petición del usuario: subida de un script `.sql` (MySQL/MariaDB, PostgreSQL, SQLite) que se **guarda** y se **dibuja** como diagrama relacional (tablas con columnas y claves, relaciones N:1/1:1, arrastrar, zoom, selección con detalle). **Nunca ejecuta** el SQL: solo lo analiza como texto. Se puede **borrar desde la web** (con confirmación). Desplegable «Recomendaciones» (errores, avisos y mejoras del esquema) **cerrado por defecto**. Límites: `SQL_MAX_MB`, 50 scripts, binarios rechazados.
+
 ## 3. Despliegue y seguridad
 - Dockerfile multi-stage slim; docker-compose.yml que arranca con docker compose up -d --build; puerto configurable (por defecto 8080, si está libre); usuario no-root; restart: unless-stopped; healthcheck contra /health; límites de memoria.
 - Nombres de archivo sanitizados y rutas resueltas que deben quedar dentro del directorio permitido (anti path traversal). Validación estricta de entradas y URLs. Límite de subida configurable en .env.
