@@ -14,7 +14,7 @@ from pathlib import Path
 from .config import get_settings
 
 
-def backup(dest: Path | None = None, keep: int = 14, now: datetime | None = None) -> Path:
+def backup(dest: Path | None = None, keep: int = 7, now: datetime | None = None) -> Path:
     s = get_settings()
     if not s.db_path.is_file():
         raise FileNotFoundError(f"no existe la base de datos: {s.db_path}")
@@ -53,7 +53,7 @@ def backup(dest: Path | None = None, keep: int = 14, now: datetime | None = None
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description="Copia en caliente de la base de datos del Hub")
     ap.add_argument("--dest", type=Path, help="directorio de destino (por defecto BACKUP_DIR o /data/backups)")
-    ap.add_argument("--keep", type=int, default=14, help="copias que se conservan (14)")
+    ap.add_argument("--keep", type=int, default=7, help="copias que se conservan (7)")
     a = ap.parse_args(argv)
     try:
         t = backup(a.dest, a.keep)

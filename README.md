@@ -109,7 +109,7 @@ La app antepone `/data/tools` al `PYTHONPATH` en cada descarga, así que no hace
 
 ## Copias de seguridad y restauración
 
-- **Copia en caliente** (consistente aunque la app esté escribiendo): `tools/backup.sh` (equivale a `docker exec homelab-hub python -m app.backup --keep 14`). Deja `hub-AAAAMMDD-HHMMSS.db` en `/srv/homelab-hub/data/backups/`, comprueba su integridad y rota (14 por defecto). Cron diario sugerido: `30 3 * * * /opt/homelab-hub/tools/backup.sh >> /var/log/hub-backup.log 2>&1`.
+- **Copia en caliente** (consistente aunque la app esté escribiendo): `tools/backup.sh` (equivale a `docker exec homelab-hub python -m app.backup --keep 7`). Deja `hub-AAAAMMDD-HHMMSS.db` en `/srv/homelab-hub/data/backups/`, comprueba su integridad y rota (7 por defecto). Cron diario sugerido: `30 3 * * * /opt/homelab-hub/tools/backup.sh (log en /srv/homelab-hub/data/backup.log)`.
 - **Copia del LXC:** `/srv/homelab-hub/data` está en el rootfs del LXC 202, que entra en el job vzdump «Mensual todos» (`all`), junto con las copias de la BD.
 - **Restaurar:**
 

@@ -1,6 +1,7 @@
 #!/bin/sh
 # Copia en caliente de la BD del Hub (ejecutar en el LXC 202). Las copias quedan en /srv/homelab-hub/data/backups
-# (dentro del rootfs del LXC, que entra en el job vzdump «Mensual todos»). Ejemplo de cron diario:
-#   30 3 * * *  /opt/homelab-hub/tools/backup.sh >> /var/log/hub-backup.log 2>&1
+# (rootfs del LXC, incluido en el job vzdump «Mensual todos»). Conserva las últimas KEEP (7) y registra en
+# /srv/homelab-hub/data/backup.log. Cron diario: /etc/cron.d/homelab-hub-backup (03:30).
 set -eu
-docker exec homelab-hub python -m app.backup --keep "${KEEP:-14}"
+LOG=/srv/homelab-hub/data/backup.log
+{ echo "== $(date -Is)"; docker exec homelab-hub python -m app.backup --keep "${KEEP:-7}"; } >> "$LOG" 2>&1 || { echo "== $(date -Is) FALLO" >> "$LOG"; exit 1; }
