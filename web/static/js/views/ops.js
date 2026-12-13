@@ -45,7 +45,7 @@ export default async function (root) {
       list.querySelectorAll("[data-id]").forEach((b) => b.setAttribute("aria-current", String(b.dataset.id === String(id))));
       try {
         const s = await api(`/api/ops/snippets/${id}`);
-        clear(detail).append(card(s.title, h("div", { class: "row" }, badge(KIND[s.kind], s.kind === "runbook" ? "warn" : ""), s.tags.map((t) => h("span", { class: "muted" }, `#${t}`)), h("span", { class: "muted small" }, `actualizado ${s.updated_at.replace("T", " ").replace("Z", "")}`)),
+        clear(detail).append(card(s.title, h("div", { class: "row" }, badge(KIND[s.kind], s.kind === "runbook" ? "warn" : ""), s.tags.map((t) => h("span", { class: "muted" }, `#${t}`)), h("span", { class: "muted small" }, `actualizado ${new Date(s.updated_at).toLocaleString("sv-SE")}`)),
           renderMarkdown(s.body, { onCopied: copied }),
           h("div", { class: "row" }, button("Copiar contenido", { icon: "copy", onClick: async () => copied(await copyText(s.body)) }), button("Editar", { variant: "secondary", icon: "edit", onClick: () => openForm(s) }),
             iconButton("trash", "Borrar", async () => { if (await confirmDialog({ title: "Borrar", text: `Se borrará «${s.title}». No se puede deshacer.`, confirmLabel: "Borrar" })) { await guard(() => api(`/api/ops/snippets/${s.id}`, { method: "DELETE" }), "Borrado"); state.selected = null; go("snippets"); } }, "secondary"))));

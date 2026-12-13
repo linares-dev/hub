@@ -1,0 +1,148 @@
+# Homelab Hub
+
+Suite web self-hosted de utilidades para el homelab: PDFs, YouTube a MP3, calendario con webhook de Grafana, calistenia, gastos y un Ops Hub (snippets/runbooks y visor de logs). Un único contenedor (FastAPI + SPA en JavaScript sin dependencias, cero CDNs), SQLite en modo WAL y estética DEATHKWONDO (negro con un único acento rojo).
+
+La app **no tiene login propio**: solo es accesible a través del proxy con Authelia (`https://hub.lab.home.arpa`) y, además, filtra por IP de origen (ver «Seguridad»). Las especificaciones están en `SPEC.md` y el estado del trabajo en `PROGRESS.md`.
+
+| Vista | Qué hace |
+|---|---|
+| `/pdf` | Unir, dividir por rango, reordenar/rotar, extraer texto e imágenes a un PDF (valida el tipo real por *magic bytes*). |
+| `/ytmp3` | URL de YouTube → MP3 con yt-dlp + ffmpeg, cola (1–2 en paralelo), estado en vivo y borrado de temporales por TTL. |
+| `/calendar` | Vistas mes/semana/agenda, eventos y ventanas de mantenimiento, alertas de Grafana y renovaciones de suscripciones. |
+| `/calisthenics` | Evaluación inicial, mapa de progresión, rutinas por día/foco, registro de series y gráficas. |
+| `/expenses` | Ingresos, gastos por categoría, suscripciones recurrentes, resumen mensual y avisos de renovación (importes en céntimos). |
+| `/ops` | Snippets y runbooks (Markdown saneado, etiquetas, copiar en un clic) y Log-Lens (filtros por nivel, servicio, texto y fechas). |
+
+## Arranque
+
+Los datos, los temporales y el `.env` real viven **fuera** del repo y de cualquier carpeta servida, en `/srv/homelab-hub/`:
+
+```bash
+mkdir -p /srv/homelab-hub/{data,tmp,logs}
+chown 10001:10001 /srv/homelab-hub/data /srv/homelab-hub/tmp          # usuario no-root del contenedor
+cp .env.example /srv/homelab-hub/.env && chmod 600 /srv/homelab-hub/.env
+# edita /srv/homelab-hub/.env: genera WEBHOOK_TOKEN y LOG_TOKEN con
+#   python3 -c "import secrets;print(secrets.token_urlsafe(32))"
+docker compose --env-file /srv/homelab-hub/.env up -d --build
+curl -fsS http://127.0.0.1:8080/health        # {"status":"ok","db":"ok","schema":N}
+```
+
+`docker-compose.yml` usa rutas absolutas (`/srv/homelab-hub/data`, `/tmp`, `/logs` en solo lectura) y `env_file: /srv/homelab-hub/.env`. El contenedor corre como `10001`, con sistema de ficheros de solo lectura, sin capacidades, 1 GB de memoria, `restart: unless-stopped` y *healthcheck* contra `/health`. El puerto se cambia con `HUB_PORT`.
+
+## Variables de entorno (`.env`)
+
+| Variable | Por defecto | Descripción |
+|---|---|---|
+| `TZ` | `Europe/Madrid` | Zona horaria de la app (calendario, alertas, logs). |
+| `HUB_PORT` | `8080` | Puerto publicado en el host. |
+| `ALLOW_FULL_IPS` | `192.168.1.104,192.168.1.200` | IPs con acceso total (Caddy y pruebas). |
+| `ALLOW_WEBHOOK_IPS` | `192.168.1.105` | IPs que solo pueden hacer `POST /api/webhooks/grafana`. |
+| `WEBHOOK_TOKEN` | — | Token del webhook de Grafana (obligatorio; vacío = el webhook rechaza todo). |
+| `LOG_TOKEN` | — | Token de `POST /api/ops/logs/ingest` (vacío = rechaza todo). |
+| `MAX_UPLOAD_MB` | `50` | Límite de subida por petición. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TO`, `SMTP_STARTTLS` | vacío / `587` / `1` | Correo de alertas. Sin `SMTP_HOST` (o sin `SMTP_FROM`/`SMTP_TO`) queda en **dry-run**: se registra en `mail_log` y no se envía. `SMTP_TO` admite varios destinos separados por comas. |
+| `YT_TTL_MINUTES` | `60` | Minutos que se conserva un MP3 antes de borrarlo. |
+| `YT_CONCURRENCY` | `1` | Descargas simultáneas (máx. 2). |
+| `YT_TIMEOUT_MINUTES` | `15` | Tiempo máximo de una descarga. |
+| `YT_TOOLS_DIR` | `<data>/tools` | Dónde se instala un yt-dlp actualizado (ver más abajo). |
+| `LOG_SOURCES` | vacío | Ficheros de log para Log-Lens: `nombre=/ruta/fichero.log;otro=/ruta/otro.log`. Rutas concretas montadas en solo lectura (el compose monta `/srv/homelab-hub/logs` en `/logs:ro`); nunca `/var/log` entero. |
+| `LOG_MAX_SCAN_MB` | `16` | Tope de lectura por petición de Log-Lens. |
+
+## Contact point de Grafana (con token)
+
+Grafana (Unified Alerting) → *Alerting → Contact points → Add contact point*:
+
+- **Integration:** Webhook
+- **URL:** `http://192.168.1.202:8080/api/webhooks/grafana` (IP interna del LXC; Grafana en `192.168.1.105` está permitida *solo* para esta ruta, sin pasar por Authelia)
+- **HTTP Method:** POST
+- **Authorization Header – Scheme:** `Bearer`, **Credentials:** el valor de `WEBHOOK_TOKEN` (también vale la cabecera `X-Webhook-Token: <token>`)
+
+El token se compara en tiempo constante. Cada alerta se registra una vez por *fingerprint*; un cambio `firing` ⇄ `resolved` cuenta como novedad y genera un evento en el calendario y un correo (o dry-run). Las repeticiones idénticas se cuentan pero no avisan. Prueba manual:
+
+```bash
+curl -sS -X POST http://192.168.1.202:8080/api/webhooks/grafana \
+  -H "Authorization: Bearer $WEBHOOK_TOKEN" -H 'Content-Type: application/json' \
+  -d '{"alerts":[{"status":"firing","labels":{"alertname":"prueba","severity":"warning"},"annotations":{"summary":"alerta de prueba"},"startsAt":"2026-12-13T10:00:00Z","fingerprint":"prueba-1"}]}'
+```
+
+## Log-Lens
+
+- **Ficheros:** configura `LOG_SOURCES` y coloca (o monta, solo lectura) los ficheros bajo `/srv/homelab-hub/logs`. Se entienden líneas ISO 8601, syslog y JSON por línea. La lectura es de más reciente a más antigua, por páginas, sin cargar el fichero entero (tope `LOG_MAX_SCAN_MB` por petición; si se alcanza, «Seguir buscando» continúa por lo más antiguo).
+- **API:** `POST /api/ops/logs/ingest` con `Authorization: Bearer $LOG_TOKEN` (o `X-Log-Token`) y `{"entries":[{"message":"…","level":"ERROR|WARN|INFO","service":"…","ts":"ISO 8601 opcional"}]}` (máx. 500 por petición; se conservan las últimas 100 000). Aparece como fuente `api`. Solo accesible desde las IPs de acceso total.
+- Nunca ejecuta comandos ni acepta rutas del navegador: solo elige un nombre de fuente configurado.
+
+## Estructura
+
+```
+app/                 backend FastAPI
+  main.py            composición de la app, routers, SPA y cabeceras
+  security.py        allowlist por IP, tokens, cabeceras, nombres de fichero y rutas seguras
+  db.py, migrations/ SQLite WAL + migraciones versionadas (NNN_nombre.sql)
+  routers/           un router por módulo (pdf, ytmp3, calendar, webhooks, calisthenics, expenses, ops, logs, health)
+  services/          lógica de cada módulo (pdfops, ytqueue, notify, expenses_svc, logparse, …)
+  backup.py          copia en caliente de la BD
+web/                 SPA (index.html + static/{css,js,fonts}); tokens.css es la única fuente de colores
+tests/               pytest (allowlist, webhook, módulos, seguridad)
+tools/               e2e con Playwright, capturas y backup.sh
+docs/screenshots/    capturas de cada vista (1440×900 y 390×844)
+Dockerfile, docker-compose.yml, .env.example, SPEC.md, PROGRESS.md
+```
+
+## Seguridad
+
+- **Allowlist por IP** (IP del socket; `X-Forwarded-For` se ignora): `ALLOW_FULL_IPS` accede a todo; `ALLOW_WEBHOOK_IPS` solo a `POST /api/webhooks/grafana`; `/health` es público; el resto recibe 403. Además, el firewall del LXC solo admite el 8080 desde esas IPs.
+- Cabeceras: `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `X-Frame-Options: DENY` y CSP `default-src 'self'` (sin scripts ni estilos en línea).
+- Validación estricta: tipo real de los PDFs, URLs de YouTube canonizadas (lista blanca de dominios, sin listas de reproducción, `subprocess` con lista de argumentos y `--`), nombres de fichero saneados y rutas resueltas dentro del directorio permitido.
+- El Markdown de Ops Hub se dibuja construyendo nodos DOM (nunca `innerHTML`); los enlaces solo admiten `http(s)`, `mailto` o rutas relativas.
+- Ningún secreto, base de datos, PDF ni MP3 dentro del repo ni de la carpeta servida (`.gitignore` y el espejo los excluyen).
+
+## Actualizar yt-dlp (sin reconstruir la imagen)
+
+YouTube cambia a menudo; yt-dlp necesita además un runtime JS (la imagen incluye Deno 2.x, y la app pasa `--js-runtimes deno`).
+
+```bash
+docker exec homelab-hub pip install --no-cache-dir --target /data/tools -U "yt-dlp[default]"
+curl -fsS http://127.0.0.1:8080/api/ytmp3/info        # muestra la versión activa
+```
+
+La app antepone `/data/tools` al `PYTHONPATH` en cada descarga, así que no hace falta reiniciar. Para volver a la versión de la imagen: `rm -rf /srv/homelab-hub/data/tools`. Para fijar otra versión de la imagen: edita `requirements.txt` y `docker compose --env-file /srv/homelab-hub/.env up -d --build`.
+
+## Copias de seguridad y restauración
+
+- **Copia en caliente** (consistente aunque la app esté escribiendo): `tools/backup.sh` (equivale a `docker exec homelab-hub python -m app.backup --keep 14`). Deja `hub-AAAAMMDD-HHMMSS.db` en `/srv/homelab-hub/data/backups/`, comprueba su integridad y rota (14 por defecto). Cron diario sugerido: `30 3 * * * /opt/homelab-hub/tools/backup.sh >> /var/log/hub-backup.log 2>&1`.
+- **Copia del LXC:** `/srv/homelab-hub/data` está en el rootfs del LXC 202, que entra en el job vzdump «Mensual todos» (`all`), junto con las copias de la BD.
+- **Restaurar:**
+
+```bash
+cd /opt/homelab-hub
+docker compose --env-file /srv/homelab-hub/.env stop
+cp /srv/homelab-hub/data/hub.db /srv/homelab-hub/data/hub.db.antes-de-restaurar        # por si acaso
+rm -f /srv/homelab-hub/data/hub.db-wal /srv/homelab-hub/data/hub.db-shm
+cp /srv/homelab-hub/data/backups/hub-AAAAMMDD-HHMMSS.db /srv/homelab-hub/data/hub.db
+chown 10001:10001 /srv/homelab-hub/data/hub.db
+docker compose --env-file /srv/homelab-hub/.env up -d
+curl -fsS http://127.0.0.1:8080/health
+```
+
+## Pruebas
+
+```bash
+/opt/hub-venv/bin/python -m pytest              # backend (incluye la allowlist por IP y la seguridad)
+python tools/e2e_calendar.py BASE OUT TOKEN     # e2e con Playwright por módulo (e2e_pdf, e2e_ytmp3, e2e_calisthenics, e2e_expenses, e2e_ops)
+python tools/screenshots.py BASE docs/screenshots LOG_TOKEN WEBHOOK_TOKEN
+```
+
+## Capturas
+
+Cada vista a 1440×900 (escritorio) y 390×844 (móvil), vacía y con datos de ejemplo, en [`docs/screenshots/`](docs/screenshots/):
+
+| Vista | Escritorio | Móvil |
+|---|---|---|
+| Inicio | [home](docs/screenshots/home-1440x900.png) | [home](docs/screenshots/home-390x844.png) |
+| PDFs | [vacío](docs/screenshots/pdf-vacio-1440x900.png) · [datos](docs/screenshots/pdf-datos-1440x900.png) | [vacío](docs/screenshots/pdf-vacio-390x844.png) · [datos](docs/screenshots/pdf-datos-390x844.png) |
+| YouTube a MP3 | [vacío](docs/screenshots/ytmp3-vacio-1440x900.png) · [datos](docs/screenshots/ytmp3-datos-1440x900.png) | [vacío](docs/screenshots/ytmp3-vacio-390x844.png) · [datos](docs/screenshots/ytmp3-datos-390x844.png) |
+| Calendario | [vacío](docs/screenshots/calendar-vacio-1440x900.png) · [datos](docs/screenshots/calendar-datos-1440x900.png) | [vacío](docs/screenshots/calendar-vacio-390x844.png) · [datos](docs/screenshots/calendar-datos-390x844.png) |
+| Calistenia | [vacío](docs/screenshots/calisthenics-vacio-1440x900.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-1440x900.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-1440x900.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-1440x900.png) | [vacío](docs/screenshots/calisthenics-vacio-390x844.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-390x844.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-390x844.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-390x844.png) |
+| Gastos | [vacío](docs/screenshots/expenses-vacio-1440x900.png) · [datos](docs/screenshots/expenses-datos-1440x900.png) | [vacío](docs/screenshots/expenses-vacio-390x844.png) · [datos](docs/screenshots/expenses-datos-390x844.png) |
+| Ops · snippets | [vacío](docs/screenshots/ops-snippets-vacio-1440x900.png) · [datos](docs/screenshots/ops-snippets-datos-1440x900.png) | [vacío](docs/screenshots/ops-snippets-vacio-390x844.png) · [datos](docs/screenshots/ops-snippets-datos-390x844.png) |
+| Ops · Log-Lens | [vacío](docs/screenshots/ops-logs-vacio-1440x900.png) · [datos](docs/screenshots/ops-logs-datos-1440x900.png) | [vacío](docs/screenshots/ops-logs-vacio-390x844.png) · [datos](docs/screenshots/ops-logs-datos-390x844.png) |

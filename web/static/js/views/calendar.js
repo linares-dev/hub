@@ -113,7 +113,7 @@ export default async function (root) {
       if (!alerts.length) { alertsBox.append(emptyState({ title: "Sin alertas", text: "Cuando Grafana avise por el webhook, las alertas aparecerán aquí y en el calendario.", iconName: "alert" })); return; }
       alertsBox.append(dataTable({ filterPlaceholder: "Filtrar alertas…", rows: alerts,
         columns: [{ key: "name", label: "Alerta" }, { key: "status", label: "Estado", render: (a) => h("span", {}, led(a.status === "firing" ? "err" : "on"), a.status === "firing" ? "FIRING" : "Resuelta") },
-          { key: "severity", label: "Severidad", render: (a) => a.severity || "-" }, { key: "count", label: "Avisos", num: true }, { key: "last_seen", label: "Último", render: (a) => a.last_seen.replace("T", " ").replace("Z", "") },
+          { key: "severity", label: "Severidad", render: (a) => a.severity || "-" }, { key: "count", label: "Avisos", num: true }, { key: "last_seen", label: "Último", render: (a) => new Date(a.last_seen).toLocaleString("sv-SE") },
           { key: "x", label: "", noSort: true, render: (a) => iconButton("trash", `Descartar ${a.name}`, async () => { if (await confirmDialog({ title: "Descartar alerta", text: `Se quitará «${a.name}» del registro y del calendario.`, confirmLabel: "Descartar" })) { await guard(() => api(`/api/calendar/alerts/${a.id}`, { method: "DELETE" })); loadAlerts(); load(); } }) }] }));
     } catch (e) { clear(alertsBox).append(errorBox(e.message, loadAlerts)); }
   }

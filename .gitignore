@@ -1,14 +1,19 @@
+# Secretos, datos y temporales: nunca dentro del repo ni del espejo servido
 .env
 .env.*
 !.env.example
 data/
 tmp/
+logs/
 *.db
 *.db-wal
 *.db-shm
-__pycache__/
-*.pyc
-node_modules/
-.venv/
+*.sqlite*
 *.pdf
 *.mp3
+*.pem
+*.key
+__pycache__/
+*.pyc
+.pytest_cache/
+node_modules/
