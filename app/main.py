@@ -16,7 +16,7 @@ from .security import GuardMiddleware
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
 SPA_ROUTES = ("/", "/pdf", "/ytmp3", "/calendar", "/calisthenics", "/expenses", "/ops", "/design")
 
-ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses")   # se amplía módulo a módulo
+ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses", "ops", "logs")   # se amplía módulo a módulo
 
 _stop = threading.Event()
 
