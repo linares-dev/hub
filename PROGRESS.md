@@ -12,7 +12,7 @@
 - [x] Fase 5 — Gastos (/expenses) — `services/expenses_svc.py` (céntimos enteros, periodicidad con día ancla, resumen mensual, fijo vs variable, comparativa, renovaciones, cargo automático al vencer, renovaciones en el calendario), `routers/expenses.py`, `views/expenses.js`; 57 tests; e2e Playwright escritorio+móvil (26 comprobaciones, sin errores de consola). Retoques visuales en CSS común: gráficas ≤720 px y KPI compactos en móvil
 - [x] Fase 6 — Ops Hub (/ops) — Snippets y runbooks (`routers/ops.py`, Markdown→DOM seguro en `web/static/js/md.js`, sin innerHTML) y Log-Lens (`routers/logs.py`, `services/logparse.py`: lectura inversa paginada con tope de escaneo, fuentes `LOG_SOURCES` solo lectura + API `/api/ops/logs/ingest` con token); 61 tests + e2e Playwright escritorio+móvil (46 comprobaciones, incl. prueba de XSS sin ejecución). Bug hallado y corregido: regex global compartida en llamadas recursivas del renderizador (bucle infinito)
 - [x] Fase P — Pulido visual final — todos los módulos usan el CSS/JS compartido (sin estilos sueltos); revisión de capturas 1440×900 y 390×844 (vacío y con datos) módulo a módulo; correcciones: gráficas ≤720 px, KPI compactos en móvil, horas locales en alertas/snippets, clases compartidas nuevas. Capturas finales en `docs/screenshots/` (34, `tools/screenshots.py`), enlazadas en el README
-- [ ] Fase 7 — Verificación final, README, portal
+- [x] Fase 7 — Verificación final, README y portal — pytest 388 OK, /health 200, 6 vistas sin errores de consola (`tools/check_views.py`), `docker compose build` sin errores, espejo al día y sin secretos, enlaces del portal publicados. Pendiente de tu OK: acceso final tras login en Authelia y alerta real de Grafana (ver Bloqueos)
 
 ## Cambio de alcance (2026-12-12, noche)
 - Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.
@@ -51,7 +51,8 @@
 - 10 paquetes pendientes de actualizar en el host `pvt`.
 
 ## Bloqueos
-- Ninguno ahora. Correo SMTP: dry-run hasta que el usuario lo configure (el 587 está cerrado en `202.fw`).
+- Con OK/acción del usuario: (1) comprobar el acceso por `https://hub.lab.home.arpa` iniciando sesión con 2FA (sin sesión todas las rutas dan 302 a Authelia y, desde la IP de Caddy, el upstream responde 200); (2) alerta de prueba real de Grafana: crear el contact point (ver README) con `WEBHOOK_TOKEN`; (3) SMTP (587 cerrado, dry-run); (4) el usuario debe borrar los restos en el 102: `pct exec 102 -- rm -rf /var/www/portfolio/proyectos/homelab-hub/.git /srv/homelab-hub` si siguen ahí.
+- (histórico) Ninguno. Correo SMTP: dry-run hasta que el usuario lo configure (el 587 está cerrado en `202.fw`).
 - Con OK del usuario más adelante: alerta real de Grafana, acceso final por el proxy con la app desplegada.
 
 ## Verificaciones
