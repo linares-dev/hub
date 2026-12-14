@@ -121,6 +121,11 @@ Todos los comandos son de **solo lectura** (un test impide añadir `rm`, `reboot
 - **Guardado y borrado:** el script se guarda en la BD del Hub (`hub.db`, entra en las copias de seguridad) hasta que lo borres con el botón de la papelera. Máx. 50 scripts; el mismo contenido no se guarda dos veces. Se rechazan los binarios (415), lo vacío o sin tablas (422) y lo que pase de `SQL_MAX_MB` (413).
 - Ejemplo con fallos a propósito: `docs/ejemplo-tienda.sql`.
 
+## Avisos, tareas y bandeja (ampliación dic-2026)
+- **Avisos (`/settings`)**: `app/services/push.py` envía por ntfy (`NTFY_URL`, `NTFY_TOKEN`; sin ellos queda en simulado). Silencio configurable (por defecto 23:00–07:30 Europe/Madrid): lo retenido sale en un único resumen al acabar. Los avisos de partido (`kind="match"`) solo existen con el **modo partido** activo y suenan aunque sea hora de silencio (configurable). Cada aviso queda en el historial con su estado.
+- **Tareas programadas**: `app/services/scheduler.py`; cada módulo registra las suyas (`register_jobs()`). Última ejecución, duración, resultado y errores de cada una en **Ops Hub → Tareas** (se pueden ejecutar a mano o pausar).
+- **Bandeja (`/inbox`)**: texto, enlaces y archivos entre PC y móvil. El móvil entra por `DROP_URL` (vhost sin Authelia, solo LAN y Tailscale) y se vincula con un **QR de un solo uso (2 min)**; cada móvil recibe un token de 256 bits que solo se guarda como hash, es revocable desde el PC y registra su último uso (máx. `INBOX_MAX_DEVICES`). Límites: `INBOX_MAX_MB` por archivo, `INBOX_QUOTA_MB` en total, `INBOX_MAX_ITEMS`, caducidad `INBOX_TTL_DAYS` (lo fijado no caduca); límites de uso por IP y por token y bloqueo de 15 min tras 10 tokens falsos. Los archivos viven en `data/inbox/<id>/` (fuera de lo servido, nunca se ejecutan ni se sirven inline) y la carpeta está **excluida del backup**. Por `DROP_HOST` la app solo responde a `/inbox/m/*` y `/fcb/calendar.ics`; el resto da 404.
+
 ## Seguridad
 
 - **Allowlist por IP** (IP del socket; `X-Forwarded-For` se ignora): `ALLOW_FULL_IPS` accede a todo; `ALLOW_WEBHOOK_IPS` solo a `POST /api/webhooks/grafana`; `/health` es público; el resto recibe 403. Además, el firewall del LXC solo admite el 8080 desde esas IPs.

@@ -66,7 +66,7 @@ def _like(term: str) -> str:
 
 @router.get("/snippets")
 def list_snippets(q: str | None = Query(default=None, max_length=100), tag: str | None = Query(default=None, max_length=300), kind: str | None = None,
-                  limit: int = Query(100, ge=1, le=500), conn=Depends(get_db)):
+                  limit: int = Query(100, ge=1, le=500), conn=Depends(get_db, scope="function")):
     sql, args = "SELECT id, title, kind, substr(body,1,200) AS preview, updated_at FROM ops_snippets s WHERE 1=1", []
     if kind:
         if kind not in KINDS:
@@ -84,12 +84,12 @@ def list_snippets(q: str | None = Query(default=None, max_length=100), tag: str 
 
 
 @router.get("/tags")
-def list_tags(conn=Depends(get_db)):
+def list_tags(conn=Depends(get_db, scope="function")):
     return {"tags": [dict(r) for r in conn.execute("SELECT tag, COUNT(*) AS count FROM ops_snippet_tags GROUP BY tag ORDER BY count DESC, tag")]}
 
 
 @router.post("/snippets", status_code=201)
-def create_snippet(s: SnippetIn, conn=Depends(get_db)):
+def create_snippet(s: SnippetIn, conn=Depends(get_db, scope="function")):
     s = _clean(s)
     cur = conn.execute("INSERT INTO ops_snippets(title, kind, body) VALUES (?,?,?)", (s.title, s.kind, s.body))
     conn.executemany("INSERT INTO ops_snippet_tags(snippet_id, tag) VALUES (?,?)", [(cur.lastrowid, t) for t in s.tags])
@@ -97,12 +97,12 @@ def create_snippet(s: SnippetIn, conn=Depends(get_db)):
 
 
 @router.get("/snippets/{sid}")
-def get_snippet(sid: int, conn=Depends(get_db)):
+def get_snippet(sid: int, conn=Depends(get_db, scope="function")):
     return _full(conn, sid)
 
 
 @router.put("/snippets/{sid}")
-def update_snippet(sid: int, s: SnippetIn, conn=Depends(get_db)):
+def update_snippet(sid: int, s: SnippetIn, conn=Depends(get_db, scope="function")):
     _full(conn, sid)
     s = _clean(s)
     conn.execute("UPDATE ops_snippets SET title=?, kind=?, body=?, updated_at=strftime('%Y-%m-%dT%H:%M:%SZ','now') WHERE id=?", (s.title, s.kind, s.body, sid))
@@ -112,6 +112,6 @@ def update_snippet(sid: int, s: SnippetIn, conn=Depends(get_db)):
 
 
 @router.delete("/snippets/{sid}", status_code=204)
-def delete_snippet(sid: int, conn=Depends(get_db)):
+def delete_snippet(sid: int, conn=Depends(get_db, scope="function")):
     _full(conn, sid)
     conn.execute("DELETE FROM ops_snippets WHERE id=?", (sid,))

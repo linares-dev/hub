@@ -11,7 +11,7 @@ router = APIRouter(prefix="/api", tags=["settings"])
 
 
 @router.get("/settings")
-def get_all(conn=Depends(get_db)):
+def get_all(conn=Depends(get_db, scope="function")):
     s = get_settings()
     last = conn.execute("SELECT created_at, status FROM notify_log WHERE status IN ('sent','error') ORDER BY id DESC LIMIT 1").fetchone()
     return {"settings": appsettings.all_settings(conn),
@@ -20,7 +20,7 @@ def get_all(conn=Depends(get_db)):
 
 
 @router.put("/settings")
-def put_settings(body: dict = Body(...), conn=Depends(get_db)):
+def put_settings(body: dict = Body(...), conn=Depends(get_db, scope="function")):
     if not body:
         raise HTTPException(422, "nada que guardar")
     try:
@@ -32,7 +32,7 @@ def put_settings(body: dict = Body(...), conn=Depends(get_db)):
 
 
 @router.post("/notify/test")
-def notify_test(body: dict = Body(...), conn=Depends(get_db)):
+def notify_test(body: dict = Body(...), conn=Depends(get_db, scope="function")):
     topic = str(body.get("topic", "hub-test"))
     if topic not in push.TOPICS:
         raise HTTPException(422, "topic desconocido")
@@ -42,13 +42,13 @@ def notify_test(body: dict = Body(...), conn=Depends(get_db)):
 
 
 @router.get("/notify/log")
-def notify_log(limit: int = Query(60, ge=1, le=300), conn=Depends(get_db)):
+def notify_log(limit: int = Query(60, ge=1, le=300), conn=Depends(get_db, scope="function")):
     rows = conn.execute("SELECT id, created_at, topic, kind, title, message, priority, status, error FROM notify_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return {"log": [dict(r) for r in rows]}
 
 
 @router.get("/jobs")
-def jobs(conn=Depends(get_db)):
+def jobs(conn=Depends(get_db, scope="function")):
     scheduler.sync_registry(conn)
     rows = [dict(r) for r in conn.execute("SELECT * FROM sched_jobs ORDER BY name")]
     for r in rows:
@@ -60,7 +60,7 @@ def jobs(conn=Depends(get_db)):
 
 
 @router.get("/jobs/{name}/runs")
-def job_runs(name: str, conn=Depends(get_db)):
+def job_runs(name: str, conn=Depends(get_db, scope="function")):
     rows = conn.execute("SELECT started_at, ended_at, status, error, detail, trigger FROM sched_runs WHERE name=? ORDER BY id DESC LIMIT 30", (name,)).fetchall()
     return {"runs": [dict(r) for r in rows]}
 
@@ -75,7 +75,7 @@ def job_run(name: str):
 
 
 @router.put("/jobs/{name}")
-def job_toggle(name: str, body: dict = Body(...), conn=Depends(get_db)):
+def job_toggle(name: str, body: dict = Body(...), conn=Depends(get_db, scope="function")):
     if name not in scheduler.JOBS:
         raise HTTPException(404, "tarea desconocida")
     scheduler.sync_registry(conn)

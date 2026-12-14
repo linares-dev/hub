@@ -10,3 +10,4 @@ deno>=2.0
 numpy>=1.26,<3
 scipy>=1.11
 onnxruntime>=1.18
+segno>=1.6

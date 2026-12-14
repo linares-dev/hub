@@ -334,7 +334,12 @@ input[type=range]{accent-color:var(--red);width:min(100%,260px)}
 
 /* ---- Ajustes y tareas ---- */
 .err-inline{color:var(--red)}
-.rows{display:flex;flex-direction:column}
+.rows{display:flex;flex-direction:column;margin-top:12px}
 .rowitem{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
 .rowitem:first-child{border-top:0}
 .rowitem .small{font-size:13px;overflow-wrap:anywhere}
+.qr{background:#fff;padding:12px;width:min(280px,100%);margin:0 auto;border-radius:3px}
+.qr svg{display:block;width:100%;height:auto}
+.qr.expired{opacity:.15}
+.inbox-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10em;overflow:auto}
+.inbox-body a{color:var(--red);word-break:break-all}

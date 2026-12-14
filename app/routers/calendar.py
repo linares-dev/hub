@@ -61,7 +61,7 @@ def _out(r) -> dict:
 
 
 @router.get("/events")
-def list_events(start: str = Query(alias="from"), end: str = Query(alias="to"), conn=Depends(get_db)):
+def list_events(start: str = Query(alias="from"), end: str = Query(alias="to"), conn=Depends(get_db, scope="function")):
     """Eventos que se solapan con [from, to] (fechas AAAA-MM-DD)."""
     for v in (start, end):
         if not DATE_RE.match(v):
@@ -75,7 +75,7 @@ def list_events(start: str = Query(alias="from"), end: str = Query(alias="to"), 
 
 
 @router.post("/events", status_code=201)
-def create_event(ev: EventIn, conn=Depends(get_db)):
+def create_event(ev: EventIn, conn=Depends(get_db, scope="function")):
     ev = _check(ev)
     cur = conn.execute('INSERT INTO calendar_events(title, kind, start, "end", all_day, notes) VALUES (?,?,?,?,?,?)',
                        (ev.title, ev.kind, ev.start, ev.end, int(ev.all_day), ev.notes))
@@ -90,12 +90,12 @@ def _get(conn, event_id: int):
 
 
 @router.get("/events/{event_id}")
-def get_event(event_id: int, conn=Depends(get_db)):
+def get_event(event_id: int, conn=Depends(get_db, scope="function")):
     return _out(_get(conn, event_id))
 
 
 @router.put("/events/{event_id}")
-def update_event(event_id: int, ev: EventIn, conn=Depends(get_db)):
+def update_event(event_id: int, ev: EventIn, conn=Depends(get_db, scope="function")):
     row = _get(conn, event_id)
     if row["kind"] not in USER_KINDS:
         raise HTTPException(409, "los eventos generados por el sistema (alertas, suscripciones) no se editan aquí")
@@ -107,13 +107,13 @@ def update_event(event_id: int, ev: EventIn, conn=Depends(get_db)):
 
 
 @router.delete("/events/{event_id}", status_code=204)
-def delete_event(event_id: int, conn=Depends(get_db)):
+def delete_event(event_id: int, conn=Depends(get_db, scope="function")):
     _get(conn, event_id)
     conn.execute("DELETE FROM calendar_events WHERE id=?", (event_id,))
 
 
 @router.get("/alerts")
-def list_alerts(status: str | None = None, limit: int = Query(50, ge=1, le=200), conn=Depends(get_db)):
+def list_alerts(status: str | None = None, limit: int = Query(50, ge=1, le=200), conn=Depends(get_db, scope="function")):
     if status not in (None, "firing", "resolved"):
         raise HTTPException(422, "status debe ser firing o resolved")
     q, args = "SELECT * FROM alerts", []
@@ -129,7 +129,7 @@ def list_alerts(status: str | None = None, limit: int = Query(50, ge=1, le=200),
 
 
 @router.delete("/alerts/{alert_id}", status_code=204)
-def delete_alert(alert_id: int, conn=Depends(get_db)):
+def delete_alert(alert_id: int, conn=Depends(get_db, scope="function")):
     """Descarta una alerta registrada (y sus entradas de calendario e historial)."""
     row = conn.execute("SELECT fingerprint FROM alerts WHERE id=?", (alert_id,)).fetchone()
     if not row:
@@ -142,6 +142,6 @@ def delete_alert(alert_id: int, conn=Depends(get_db)):
 
 
 @router.get("/mail-log")
-def mail_log(limit: int = Query(20, ge=1, le=100), conn=Depends(get_db)):
+def mail_log(limit: int = Query(20, ge=1, le=100), conn=Depends(get_db, scope="function")):
     rows = conn.execute("SELECT id, created_at, recipients, subject, status, error FROM mail_log ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return {"mails": [dict(r) for r in rows]}

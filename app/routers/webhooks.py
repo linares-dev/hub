@@ -115,7 +115,7 @@ def _mail_text(items: list[dict]) -> tuple[str, str]:
 
 
 @router.post("/grafana")
-async def grafana(request: Request, conn=Depends(get_db)):
+async def grafana(request: Request, conn=Depends(get_db, scope="function")):
     require_token(request, get_settings().webhook_token)
     raw = await request.body()
     if len(raw) > MAX_BODY:

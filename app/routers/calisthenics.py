@@ -59,12 +59,12 @@ def catalog():
 
 
 @router.get("/map")
-def progression(conn=Depends(get_db)):
+def progression(conn=Depends(get_db, scope="function")):
     return {"tracks": svc.progression_map(conn)}
 
 
 @router.get("/routine")
-def routine(focus: str | None = None, day: int | None = Query(default=None), minutes: int = 45, conn=Depends(get_db)):
+def routine(focus: str | None = None, day: int | None = Query(default=None), minutes: int = 45, conn=Depends(get_db, scope="function")):
     try:
         return svc.make_routine(conn, focus=focus, day=day, minutes=minutes)
     except ValueError as exc:
@@ -72,7 +72,7 @@ def routine(focus: str | None = None, day: int | None = Query(default=None), min
 
 
 @router.post("/sessions", status_code=201)
-def create_session(body: SessionIn, conn=Depends(get_db)):
+def create_session(body: SessionIn, conn=Depends(get_db, scope="function")):
     s = _validate(body)
     cur = conn.execute("INSERT INTO cali_sessions(date, kind, focus, bodyweight_kg, notes) VALUES (?,?,?,?,?)",
                        (s.date, s.kind, s.focus, s.bodyweight_kg, (s.notes or None)))
@@ -97,7 +97,7 @@ def _session(conn, sid: int) -> dict:
 
 
 @router.get("/sessions")
-def list_sessions(limit: int = Query(30, ge=1, le=200), kind: str | None = None, conn=Depends(get_db)):
+def list_sessions(limit: int = Query(30, ge=1, le=200), kind: str | None = None, conn=Depends(get_db, scope="function")):
     if kind not in (None, "assessment", "workout"):
         raise HTTPException(422, "kind no válido")
     q, args = "SELECT id FROM cali_sessions", []
@@ -108,19 +108,19 @@ def list_sessions(limit: int = Query(30, ge=1, le=200), kind: str | None = None,
 
 
 @router.get("/sessions/{session_id}")
-def get_session(session_id: int, conn=Depends(get_db)):
+def get_session(session_id: int, conn=Depends(get_db, scope="function")):
     return _session(conn, session_id)
 
 
 @router.delete("/sessions/{session_id}", status_code=204)
-def delete_session(session_id: int, conn=Depends(get_db)):
+def delete_session(session_id: int, conn=Depends(get_db, scope="function")):
     _session(conn, session_id)
     conn.execute("DELETE FROM cali_sets WHERE session_id=?", (session_id,))
     conn.execute("DELETE FROM cali_sessions WHERE id=?", (session_id,))
 
 
 @router.get("/progress/{movement}")
-def progress(movement: str, conn=Depends(get_db)):
+def progress(movement: str, conn=Depends(get_db, scope="function")):
     """Serie por fecha de un movimiento: mejor marca, volumen total y lastre máximo."""
     m = MOVEMENTS.get(movement)
     if not m:
@@ -134,6 +134,6 @@ def progress(movement: str, conn=Depends(get_db)):
 
 
 @router.get("/records")
-def records(conn=Depends(get_db)):
+def records(conn=Depends(get_db, scope="function")):
     rec = svc.best_records(conn)
     return {"records": [{"movement": k, "name": MOVEMENTS[k]["name"], "metric": MOVEMENTS[k]["metric"], "best": v["best"], "added_kg": v["added_kg"]} for k, v in rec.items()]}

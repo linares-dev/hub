@@ -45,21 +45,50 @@ def is_allowed(ip: str, method: str, path: str) -> bool:
     return False
 
 
+def is_drop_path(path: str) -> bool:
+    """Lo único que se atiende por el vhost público `drop.lab`: la página móvil de la bandeja y el calendario del Barça."""
+    return path == "/inbox/m" or path.startswith("/inbox/m/") or path == "/fcb/calendar.ics"
+
+
+def request_host(request: Request) -> str:
+    return (request.headers.get("host") or "").split(":")[0].strip().lower()
+
+
+def client_ip(request: Request) -> str:
+    """IP del cliente real: la del socket; si el socket es un proxy de confianza (Caddy), la de X-Real-IP que él mismo fija.
+    Solo sirve para límites de uso y registro, nunca para la allowlist."""
+    s = get_settings()
+    sock = normalize_ip(request.client.host if request.client else "")
+    real = normalize_ip(request.headers.get("x-real-ip"))
+    if sock in s.full_ips and real and len(real) <= 45 and re.fullmatch(r"[0-9a-fA-F:.]+", real):
+        return real
+    return sock
+
+
+def upload_limit(path: str) -> int:
+    s = get_settings()
+    if path in ("/api/inbox/file", "/inbox/m/api/file"):
+        return s.inbox_max_bytes + 1024 * 1024
+    return s.max_upload_bytes + 1024 * 1024  # margen para multipart
+
+
 class GuardMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         client = request.client.host if request.client else ""
         if not is_allowed(client, request.method, request.url.path):
             resp = JSONResponse({"detail": "forbidden"}, status_code=403)
+        elif request_host(request) == get_settings().drop_host and not is_drop_path(request.url.path):
+            resp = JSONResponse({"detail": "no encontrado"}, status_code=404)   # por drop.lab no se ve nada más
         else:
             cl = request.headers.get("content-length")
-            limit = get_settings().max_upload_bytes + 1024 * 1024  # margen para multipart
+            limit = upload_limit(request.url.path)
             if cl and cl.isdigit() and int(cl) > limit and request.url.path != WEBHOOK_PATH:
                 resp = JSONResponse({"detail": "archivo demasiado grande"}, status_code=413)
             else:
                 resp = await call_next(request)
         for k, v in SECURITY_HEADERS.items():
             resp.headers[k] = v
-        if request.url.path.startswith("/api/") or request.url.path == HEALTH_PATH:
+        if request.url.path.startswith(("/api/", "/inbox/m/api/")) or request.url.path == HEALTH_PATH:
             resp.headers["Cache-Control"] = "no-store"
         elif "Cache-Control" not in resp.headers:
             resp.headers["Cache-Control"] = "no-cache"   # estáticos y SPA: se revalidan siempre (ETag); sin esto un módulo nuevo no sale hasta vaciar la caché

@@ -62,6 +62,13 @@ class Settings:
     bg_auto_download: bool
     ntfy_url: str = ""
     ntfy_token: str = ""
+    drop_host: str = "drop.lab.home.arpa"
+    drop_url: str = "https://drop.lab.home.arpa"
+    inbox_max_mb: int = 100
+    inbox_quota_mb: int = 2048
+    inbox_ttl_days: int = 7
+    inbox_max_items: int = 200
+    inbox_max_devices: int = 5
 
     @property
     def sql_max_bytes(self) -> int:
@@ -70,6 +77,14 @@ class Settings:
     @property
     def max_upload_bytes(self) -> int:
         return self.max_upload_mb * 1024 * 1024
+
+    @property
+    def inbox_dir(self) -> Path:
+        return self.data_dir / "inbox"
+
+    @property
+    def inbox_max_bytes(self) -> int:
+        return self.inbox_max_mb * 1024 * 1024
 
     @property
     def db_path(self) -> Path:
@@ -110,4 +125,11 @@ def get_settings() -> Settings:
         bg_auto_download=e("BG_AUTO_DOWNLOAD", "1") != "0",
         ntfy_url=e("NTFY_URL", "").rstrip("/"),
         ntfy_token=e("NTFY_TOKEN", ""),
+        drop_host=e("DROP_HOST", "drop.lab.home.arpa").strip().lower(),
+        drop_url=e("DROP_URL", "https://drop.lab.home.arpa").rstrip("/"),
+        inbox_max_mb=_int("INBOX_MAX_MB", 100, 1, 1024),
+        inbox_quota_mb=_int("INBOX_QUOTA_MB", 2048, 10, 20480),
+        inbox_ttl_days=_int("INBOX_TTL_DAYS", 7, 1, 30),
+        inbox_max_items=_int("INBOX_MAX_ITEMS", 200, 5, 5000),
+        inbox_max_devices=_int("INBOX_MAX_DEVICES", 5, 1, 20),
     )

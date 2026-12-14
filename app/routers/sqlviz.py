@@ -50,13 +50,13 @@ def info():
 
 
 @router.get("/scripts")
-def list_scripts(conn=Depends(get_db)):
+def list_scripts(conn=Depends(get_db, scope="function")):
     rows = conn.execute(f"SELECT {_META} FROM sql_scripts ORDER BY id DESC").fetchall()
     return {"scripts": [_row(r) for r in rows]}
 
 
 @router.post("/scripts", status_code=201)
-def upload(file: UploadFile = File(...), conn=Depends(get_db)):
+def upload(file: UploadFile = File(...), conn=Depends(get_db, scope="function")):
     """Función síncrona: FastAPI la ejecuta en un hilo, así el análisis (CPU) no bloquea al resto de peticiones."""
     limit = get_settings().sql_max_bytes
     data = file.file.read(limit + 1)
@@ -83,7 +83,7 @@ def upload(file: UploadFile = File(...), conn=Depends(get_db)):
 
 
 @router.get("/scripts/{script_id}")
-def get_script(script_id: int, conn=Depends(get_db)):
+def get_script(script_id: int, conn=Depends(get_db, scope="function")):
     r = conn.execute(f"SELECT {_META}, schema_json FROM sql_scripts WHERE id=?", (script_id,)).fetchone()
     if not r:
         raise HTTPException(404, "script no encontrado")
@@ -91,7 +91,7 @@ def get_script(script_id: int, conn=Depends(get_db)):
 
 
 @router.get("/scripts/{script_id}/raw")
-def raw_script(script_id: int, conn=Depends(get_db)):
+def raw_script(script_id: int, conn=Depends(get_db, scope="function")):
     r = conn.execute("SELECT name, content FROM sql_scripts WHERE id=?", (script_id,)).fetchone()
     if not r:
         raise HTTPException(404, "script no encontrado")
@@ -100,7 +100,7 @@ def raw_script(script_id: int, conn=Depends(get_db)):
 
 
 @router.delete("/scripts/{script_id}", status_code=204)
-def delete_script(script_id: int, conn=Depends(get_db)):
+def delete_script(script_id: int, conn=Depends(get_db, scope="function")):
     if conn.execute("DELETE FROM sql_scripts WHERE id=?", (script_id,)).rowcount == 0:
         raise HTTPException(404, "script no encontrado")
     return Response(status_code=204)

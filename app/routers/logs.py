@@ -24,7 +24,7 @@ def _sources() -> dict:
 
 
 @router.get("/sources")
-def sources(conn=Depends(get_db)):
+def sources(conn=Depends(get_db, scope="function")):
     out = []
     for name, path in _sources().items():
         try:
@@ -53,7 +53,7 @@ def _levels(value: str | None) -> list[str] | None:
 @router.get("")
 def read_logs(source: str, level: str | None = Query(default=None, max_length=40), service: str | None = Query(default=None, max_length=60),
               q: str | None = Query(default=None, max_length=100), since: str | None = Query(default=None, alias="from", max_length=20), until: str | None = Query(default=None, alias="to", max_length=20),
-              limit: int = Query(100, ge=1, le=500), cursor: int | None = Query(default=None, ge=0), conn=Depends(get_db)):
+              limit: int = Query(100, ge=1, le=500), cursor: int | None = Query(default=None, ge=0), conn=Depends(get_db, scope="function")):
     try:
         flt = logparse.Filter(_levels(level), service or None, q or None, logparse.norm_bound(since, False), logparse.norm_bound(until, True))
     except ValueError as exc:
@@ -105,7 +105,7 @@ class IngestIn(BaseModel):
 
 
 @router.post("/ingest", status_code=201)
-async def ingest(request: Request, body: IngestIn, conn=Depends(get_db)):
+async def ingest(request: Request, body: IngestIn, conn=Depends(get_db, scope="function")):
     require_token(request, get_settings().log_token, header="x-log-token")
     now = datetime.now(ZoneInfo(get_settings().tz)).strftime("%Y-%m-%dT%H:%M:%S")
     rows = []
