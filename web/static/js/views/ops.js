@@ -56,7 +56,7 @@ export default async function (root) {
       clear(detail);
     } else {
       snippets.forEach((s) => list.append(h("button", { type: "button", class: "list-item", "data-id": s.id, "aria-current": "false", onClick: () => show(s.id) },
-        h("strong", {}, s.title), h("span", { class: "muted small" }, `${KIND[s.kind]}${s.tags.length ? " · " + s.tags.map((t) => "#" + t).join(" ") : ""}`), h("span", { class: "muted small clip" }, s.preview.replace(/\s+/g, " ")))));
+        h("strong", {}, s.title), h("span", { class: "muted small" }, `${KIND[s.kind]}${s.tags.length ? " · " + s.tags.map((t) => "#" + t).join(" ") : ""}`), h("span", { class: "muted small clip" }, s.preview.replace(/^```\w*\s*/gm, "").replace(/^#+\s*/gm, "").replace(/\s+/g, " ").trim()))));
       const first = snippets.find((s) => s.id === state.selected) || snippets[0];
       show(first.id);
     }

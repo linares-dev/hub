@@ -91,6 +91,18 @@ docs/screenshots/    capturas de cada vista (1440×900 y 390×844)
 Dockerfile, docker-compose.yml, .env.example, SPEC.md, PROGRESS.md
 ```
 
+## Biblioteca de snippets de diagnóstico (Ops Hub)
+
+`tools/seed_ops_snippets.py` carga en Ops Hub una biblioteca de unos 50 snippets y runbooks para conocer un servidor desde su configuración: sistema y hardware, carga y memoria, servicios y systemd, cron, Docker, puertos y conexiones, red y DNS, firewall, **nmap** (descubrimiento, puertos, versiones, UDP, scripts NSE y comparación de escaneos), disco y SMART, LVM, logs, usuarios y SSH, permisos peligrosos, TLS, paquetes, ficheros de configuración cambiados, nginx, MariaDB, PHP-FPM, Tailscale y Proxmox, más 4 runbooks (auditoría rápida, servidor lento, servicio que no arranca y exposición de red).
+
+```bash
+python tools/seed_ops_snippets.py http://IP_DEL_HUB:8080             # añade los que falten (idempotente, por título)
+python tools/seed_ops_snippets.py http://IP_DEL_HUB:8080 --update    # además sobrescribe los existentes con la versión del repo
+python tools/seed_ops_snippets.py http://IP_DEL_HUB:8080 --dry-run   # solo cuenta
+```
+
+Todos los comandos son de **solo lectura** (un test impide añadir `rm`, `reboot`, `kill`, `apt install`…). Los de nmap son para equipos propios. Cada bloque de código tiene su botón de copiar. Para añadir más, edita la lista en el script y vuelve a ejecutarlo. Los snippets viven en `hub.db` (entran en la copia de seguridad) y se pueden editar o borrar desde la web.
+
 ## Quitar fondo (`/bgremove`)
 
 - **Qué hace:** subes una imagen (PNG, JPEG o WebP; tipo real por magic bytes, tope `MAX_UPLOAD_MB` y `BG_MAX_MPIXELS`) y se le borra el fondo **en este servidor** (ONNX Runtime en CPU, nada sale a Internet). Se ve antes/después sobre cuadros, negro o gris, se descarga como PNG o WebP (con recorte opcional al sujeto) y se puede borrar a mano.
