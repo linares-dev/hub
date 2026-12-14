@@ -1,0 +1,31 @@
+{
+  "maxDangerRatings": {
+    "AD-01": 0,
+    "AD-01:am": 0,
+    "AD-01:high": 0,
+    "AD-01:high:am": 0,
+    "AD-01:high:pm": 0,
+    "AD-01:low": 0,
+    "AD-01:low:am": 0,
+    "AD-01:low:pm": 0,
+    "AD-01:pm": 0,
+    "AD-02": 0,
+    "AD-02:am": 0,
+    "AD-02:high": 0,
+    "AD-02:high:am": 0,
+    "AD-02:high:pm": 0,
+    "AD-02:low": 0,
+    "AD-02:low:am": 0,
+    "AD-02:low:pm": 0,
+    "AD-02:pm": 0,
+    "AD-03": 0,
+    "AD-03:am": 0,
+    "AD-03:high": 0,
+    "AD-03:high:am": 0,
+    "AD-03:high:pm": 0,
+    "AD-03:low": 0,
+    "AD-03:low:am": 0,
+    "AD-03:low:pm": 0,
+    "AD-03:pm": 0
+  }
+}

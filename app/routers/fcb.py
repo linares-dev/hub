@@ -9,7 +9,7 @@ from fastapi.responses import Response
 
 from .. import db
 from ..config import get_settings
-from ..db import get_db
+from ..db import get_db, get_db_ro
 from ..security import client_ip
 from ..services import appsettings, fcb, fcb_sources as src, inbox_svc as lim, netfetch, scheduler
 from .inbox import _qr_svg
@@ -123,7 +123,7 @@ def sync_now():
 
 
 @router.post("/api/fcb/probe-af")
-def probe_af(conn=Depends(get_db, scope="function")):
+def probe_af(conn=Depends(get_db_ro, scope="function")):
     """Prueba la clave de API-Football y deja constancia de qué ve (temporada actual, alineaciones) para decidir si merece la pena."""
     if not get_settings().api_football_key:
         return {"configured": False, "message": "pendiente de clave (API_FOOTBALL_KEY)"}

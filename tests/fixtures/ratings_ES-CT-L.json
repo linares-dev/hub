@@ -1,0 +1,31 @@
+{
+  "maxDangerRatings": {
+    "ES-CT-L-01": 1,
+    "ES-CT-L-01:am": 1,
+    "ES-CT-L-01:high": 1,
+    "ES-CT-L-01:high:am": 1,
+    "ES-CT-L-01:high:pm": 1,
+    "ES-CT-L-01:low": 1,
+    "ES-CT-L-01:low:am": 1,
+    "ES-CT-L-01:low:pm": 1,
+    "ES-CT-L-01:pm": 1,
+    "ES-CT-L-02": 1,
+    "ES-CT-L-02:am": 1,
+    "ES-CT-L-02:high": 1,
+    "ES-CT-L-02:high:am": 1,
+    "ES-CT-L-02:high:pm": 1,
+    "ES-CT-L-02:low": 1,
+    "ES-CT-L-02:low:am": 1,
+    "ES-CT-L-02:low:pm": 1,
+    "ES-CT-L-02:pm": 1,
+    "ES-CT-L-03": 1,
+    "ES-CT-L-03:am": 1,
+    "ES-CT-L-03:high": 1,
+    "ES-CT-L-03:high:am": 1,
+    "ES-CT-L-03:high:pm": 1,
+    "ES-CT-L-03:low": 1,
+    "ES-CT-L-03:low:am": 1,
+    "ES-CT-L-03:low:pm": 1,
+    "ES-CT-L-03:pm": 1
+  }
+}

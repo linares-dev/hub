@@ -81,6 +81,17 @@ def get_db() -> Iterator[sqlite3.Connection]:
         conn.close()
 
 
+def get_db_ro() -> Iterator[sqlite3.Connection]:
+    """Conexión por petición SIN el bloqueo de escritura inicial (cada sentencia se confirma sola).
+    Para manejadores que descargan datos externos: `netfetch` guarda su caché por otra conexión y, con `get_db` (BEGIN IMMEDIATE),
+    esa escritura esperaría al `busy_timeout` completo («database is locked»)."""
+    conn = connect()
+    try:
+        yield conn
+    finally:
+        conn.close()
+
+
 def schema_version(conn: sqlite3.Connection) -> int:
     row = conn.execute("SELECT MAX(version) AS v FROM schema_migrations").fetchone()
     return int(row["v"] or 0)

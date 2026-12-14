@@ -502,3 +502,16 @@ def test_todos_los_routers_confirman_antes_de_responder():
     import re
     for f in Path(__file__).parent.parent.joinpath("app/routers").glob("*.py"):
         assert not re.search(r"Depends\(get_db\)", f.read_text()), f"{f.name}: usa Depends(get_db) sin scope=\"function\""
+
+
+def test_probar_api_football_con_clave_no_se_bloquea(client, monkeypatch):
+    import time
+    monkeypatch.setenv("API_FOOTBALL_KEY", "k"); get_settings.cache_clear()
+    st = {"response": {"subscription": {"plan": "Free"}, "requests": {"current": 3, "limit_day": 100}}}
+    fx = {"response": [{"fixture": {"id": 9, "date": "2026-12-20T21:00:00+01:00", "venue": {"name": "Camp Nou"}, "status": {"short": "NS"}}, "league": {"name": "La Liga", "season": 2026, "round": "Regular Season - 17"},
+                        "teams": {"home": {"id": 529, "name": "Barcelona"}, "away": {"id": 1, "name": "Getafe"}}, "goals": {"home": None, "away": None}}]}
+    monkeypatch.setattr(netfetch, "transport", lambda u, h, t: (200, json.dumps(st if "status" in u else fx).encode()))
+    t0 = time.monotonic()
+    r = client.post("/api/fcb/probe-af").json()
+    assert time.monotonic() - t0 < 5 and "error" not in r, r
+    assert r["configured"] and r["fixtures_current_season"] == 1 and r["sees_current_season"] is True and r["account"]["plan"] == "Free"
