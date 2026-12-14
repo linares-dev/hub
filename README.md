@@ -12,6 +12,7 @@ La app **no tiene login propio**: solo es accesible a través del proxy con Auth
 | `/calisthenics` | Evaluación inicial, mapa de progresión, rutinas por día/foco, registro de series y gráficas. |
 | `/expenses` | Ingresos, gastos por categoría, suscripciones recurrentes, resumen mensual y avisos de renovación (importes en céntimos). |
 | `/ops` | Snippets y runbooks (Markdown saneado, etiquetas, copiar en un clic) y Log-Lens (filtros por nivel, servicio, texto y fechas). |
+| `/bgremove` | Quita el fondo de una imagen en el servidor, con comprobación automática, descarga PNG/WebP y borrado automático tras `BG_TTL_MINUTES`. |
 | `/sqlviz` | Sube un script `.sql` (MySQL/MariaDB, PostgreSQL o SQLite), lo guarda y dibuja su esquema como diagrama relacional con recomendaciones. **Nunca lo ejecuta.** Se puede borrar desde la web. |
 
 ## Arranque
@@ -90,6 +91,16 @@ docs/screenshots/    capturas de cada vista (1440×900 y 390×844)
 Dockerfile, docker-compose.yml, .env.example, SPEC.md, PROGRESS.md
 ```
 
+## Quitar fondo (`/bgremove`)
+
+- **Qué hace:** subes una imagen (PNG, JPEG o WebP; tipo real por magic bytes, tope `MAX_UPLOAD_MB` y `BG_MAX_MPIXELS`) y se le borra el fondo **en este servidor** (ONNX Runtime en CPU, nada sale a Internet). Se ve antes/después sobre cuadros, negro o gris, se descarga como PNG o WebP (con recorte opcional al sujeto) y se puede borrar a mano.
+- **Se borra solo:** original y resultado viven en `/srv/homelab-hub/tmp/bgremove/<id>/` y desaparecen `BG_TTL_MINUTES` (30 por defecto) después de terminar el trabajo; la cuenta atrás se ve en la tarjeta. El housekeeping (cada 60 s) también limpia carpetas huérfanas y trabajos atascados. Máx. 6 en cola y 20 guardadas.
+- **Métodos:** `auto` (por color si el fondo del borde es liso, luego silueta e isnet, y elige el de mejor nota), `silueta` (U²-Net recortado, 44 MB), `isnet-general-use` (179 MB, mejores bordes, ~1 GB de RAM), `u2netp` (4,6 MB, rápido) y `color` (flood desde el borde, solo fondos lisos). Se descartó RMBG-2.0 (licencia no comercial) y BiRefNet (muy pesado en CPU).
+- **Modelos:** `.onnx` en `/srv/homelab-hub/data/models/` (no van en la imagen). Se descargan solos al arrancar (`BG_AUTO_DOWNLOAD=1`) o con el botón «Instalar modelos», solo desde GitHub por HTTPS y verificando tamaño y sha256 fijados en `bgengine.py`.
+- **Comprobación del resultado:** fondo realmente quitado, sujeto conservado, sujeto cortado por los bordes, piezas sueltas, huecos internos, halo del color del fondo, nitidez del borde, uniformidad del fondo (método por color) y **segunda opinión** contra otro método más potente. Estado `ok`, `revisar` (hay avisos) o `fallo`.
+- **Imágenes que fallan:** formato o archivo roto → 415/422 y no se guarda nada. Error o falta de memoria → trabajo `failed` con mensaje y consejo, el original se conserva hasta caducar y se puede **Reintentar** con otro método. Resultado dudoso → se muestra con la lista de avisos y «Probar con este método». En `auto`, si un método falla se prueba el siguiente.
+- Tests: `tests/test_bgremove.py` (29) y `tools/e2e_bgremove.py BASE OUT [DIR_FOTOS]`.
+
 ## Esquema SQL (`/sqlviz`)
 
 - **Qué hace:** sube un `.sql` (volcado de `mysqldump`/`pg_dump`/SQLite o un script de esquema). Se analiza como **texto** con un lector propio (`app/services/sqlschema.py`): `CREATE TABLE`, claves primarias y foráneas (también las añadidas con `ALTER TABLE`), únicos, índices y vistas. `INSERT`, `COPY`, `DROP`, funciones y el resto se descartan sin interpretarlos. Ninguna sentencia llega nunca a una base de datos.
@@ -156,5 +167,6 @@ Cada vista a 1440×900 (escritorio) y 390×844 (móvil), vacía y con datos de e
 | Calistenia | [vacío](docs/screenshots/calisthenics-vacio-1440x900.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-1440x900.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-1440x900.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-1440x900.png) | [vacío](docs/screenshots/calisthenics-vacio-390x844.png) · [mapa](docs/screenshots/calisthenics-mapa-datos-390x844.png) · [rutina](docs/screenshots/calisthenics-rutina-datos-390x844.png) · [progreso](docs/screenshots/calisthenics-progreso-datos-390x844.png) |
 | Gastos | [vacío](docs/screenshots/expenses-vacio-1440x900.png) · [datos](docs/screenshots/expenses-datos-1440x900.png) | [vacío](docs/screenshots/expenses-vacio-390x844.png) · [datos](docs/screenshots/expenses-datos-390x844.png) |
 | Ops · snippets | [vacío](docs/screenshots/ops-snippets-vacio-1440x900.png) · [datos](docs/screenshots/ops-snippets-datos-1440x900.png) | [vacío](docs/screenshots/ops-snippets-vacio-390x844.png) · [datos](docs/screenshots/ops-snippets-datos-390x844.png) |
+| Quitar fondo | [vacío](docs/screenshots/bgremove-vacio-1440x900.png) · [resultado](docs/screenshots/bgremove-datos-1440x900.png) · [móvil](docs/screenshots/bgremove-datos-390x844.png) |
 | Esquema SQL | [vacío](docs/screenshots/sqlviz-vacio-1440x900.png) · [datos](docs/screenshots/sqlviz-datos-1440x900.png) | [vacío](docs/screenshots/sqlviz-vacio-390x844.png) · [datos](docs/screenshots/sqlviz-datos-390x844.png) |
 | Ops · Log-Lens | [vacío](docs/screenshots/ops-logs-vacio-1440x900.png) · [datos](docs/screenshots/ops-logs-datos-1440x900.png) | [vacío](docs/screenshots/ops-logs-vacio-390x844.png) · [datos](docs/screenshots/ops-logs-datos-390x844.png) |

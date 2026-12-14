@@ -16,7 +16,7 @@ def test_hot_backup_is_consistent_and_restorable(client, env, tmp_path):
     c = sqlite3.connect(target)
     assert c.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     assert [r[0] for r in c.execute("SELECT title FROM calendar_events")] == ["Antes de la copia"]            # solo lo confirmado
-    assert c.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 7
+    assert c.execute("SELECT MAX(version) FROM schema_migrations").fetchone()[0] == 8
     c.close()
     # restauración: copiar sobre hub.db y la app lo lee
     for ext in ("-wal", "-shm"):

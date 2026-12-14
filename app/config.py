@@ -55,6 +55,11 @@ class Settings:
     log_sources: dict[str, Path]
     log_max_scan_mb: int
     sql_max_mb: int
+    bg_ttl_minutes: int
+    bg_max_mpixels: int
+    bg_concurrency: int
+    bg_models_dir: Path
+    bg_auto_download: bool
 
     @property
     def sql_max_bytes(self) -> int:
@@ -96,4 +101,9 @@ def get_settings() -> Settings:
         log_sources=_sources(e("LOG_SOURCES", "")),
         log_max_scan_mb=_int("LOG_MAX_SCAN_MB", 16, 1, 512),
         sql_max_mb=_int("SQL_MAX_MB", 10, 1, 100),
+        bg_ttl_minutes=_int("BG_TTL_MINUTES", 30, 1, 24 * 60),
+        bg_max_mpixels=_int("BG_MAX_MPIXELS", 16, 1, 64),
+        bg_concurrency=_int("BG_CONCURRENCY", 1, 1, 2),
+        bg_models_dir=Path(e("BG_MODELS_DIR", str(data_dir / "models"))),
+        bg_auto_download=e("BG_AUTO_DOWNLOAD", "1") != "0",
     )

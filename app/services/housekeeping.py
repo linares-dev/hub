@@ -17,15 +17,17 @@ def _optional(name: str):
 
 
 def start_workers() -> None:
-    mod = _optional("ytqueue")
-    if mod:
-        mod.start()
+    for name in ("ytqueue", "bgremove"):
+        mod = _optional(name)
+        if mod:
+            mod.start()
 
 
 def stop_workers() -> None:
-    mod = _optional("ytqueue")
-    if mod:
-        mod.stop()
+    for name in ("ytqueue", "bgremove"):
+        mod = _optional(name)
+        if mod:
+            mod.stop()
 
 
 def run_once() -> None:
@@ -35,6 +37,12 @@ def run_once() -> None:
             yt.cleanup_expired()
         except Exception:
             log.exception("limpieza de ytmp3")
+    bg = _optional("bgremove")
+    if bg:
+        try:
+            bg.cleanup_expired()
+        except Exception:
+            log.exception("limpieza de quitar fondo")
     ex = _optional("expenses_svc")
     if ex:
         try:

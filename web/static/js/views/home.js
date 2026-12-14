@@ -8,6 +8,7 @@ const MODS = [
   ["/expenses", "Gastos", "euro", "Ingresos, gastos, suscripciones y resumen mensual."],
   ["/ops", "Ops Hub", "terminal", "Snippets y runbooks; Log-Lens."],
   ["/sqlviz", "Esquema SQL", "database", "Sube un script .sql y míralo como diagrama relacional."],
+  ["/bgremove", "Quitar fondo", "image", "Borra el fondo de una imagen en el servidor, con comprobación y descarga."],
 ];
 export default function (root) {
   root.append(pageHead({ prompt: "ls /hub", title: "Homelab Hub", lead: "Utilidades del homelab en un solo sitio. Sin cuentas propias: el acceso lo controla Authelia." }),
