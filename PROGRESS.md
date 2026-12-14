@@ -17,6 +17,17 @@
 - [x] Módulo 8 — Quitar fondo (/bgremove) — `services/bgengine.py` (motor: métodos, comprobación, cadena auto), `services/bgremove.py` (trabajos, TTL, modelos con sha256), `routers/bgremove.py`, migración 008, `views/bgremove.js`, `tests/test_bgremove.py`, `tools/e2e_bgremove.py`. Contenedor a 1536m por ONNX. Caducidad comprobada en vivo (fila y carpeta borradas <75 s tras vencer).
 - [x] Snippets de diagnóstico de Ops Hub (2026-12-14) — `tools/seed_ops_snippets.py` (48 entre snippets y runbooks: sistema, servicios, puertos, nmap, red, disco, logs, seguridad, config…), idempotente, solo lectura (test que prohíbe comandos destructivos), `tools/e2e_ops_snippets.py`; vista previa de la lista sin marcas Markdown.
 
+## Ampliación dic-2026 (2026-12-14) — ESPERANDO OK DEL USUARIO
+SPEC §7 escrita (borrador). Sin código ni infraestructura tocados. Orden propuesto: A Avisos → B Meteo básica → C Bandeja → D FC Barcelona → E Meteo avanzada → F Radar → G Eventos tech.
+- [ ] Fase A — Avisos (ntfy + servicio notify + Ajustes) — BLOQUEADA: elegir opción (recomendada A1), OK de `202.fw` IN 8090, vhost `ntfy.lab` en Caddy, Tailscale/CA en el móvil
+- [ ] Fase B — Meteo básica (lluvia matinal, powder, diario de esquí) — depende de A
+- [ ] Fase C — Bandeja móvil↔PC (QR, PWA) — BLOQUEADA: OK vhost `drop.lab` sin Authelia, CA en el móvil
+- [ ] Fase D — FC Barcelona — BLOQUEADA: decisión gratis/probar API-Football/pago y claves del usuario
+- [ ] Fase E — Meteo avanzada (pistas, aludes, carreteras) — auditoría de cobertura previa; clave Météo-France
+- [ ] Fase F — Radar — BLOQUEADA: preguntas de perfil (7.9)
+- [ ] Fase G — Eventos tech
+Estado previo (2026-12-14 20:30 Madrid): cron 03:30 UTC activo (última copia 2026-12-14 03:30 UTC); 202 en «Mensual todos» (`all`, próxima 2027-01-01 03:00); vzdump del 102 sin fallo real (el error de 2026-12-04 era mi prueba); sin `.git` ni `.env` duplicados en el 102; 436 tests en verde; /health 200; 202: 2 vCPU, carga 0,28, 1,8 GB de RAM disponibles, 16 GB de disco libres (30 % usado).
+
 ## Cambio de alcance (2026-12-12, noche)
 - Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.
 
