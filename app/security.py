@@ -61,6 +61,8 @@ class GuardMiddleware(BaseHTTPMiddleware):
             resp.headers[k] = v
         if request.url.path.startswith("/api/") or request.url.path == HEALTH_PATH:
             resp.headers["Cache-Control"] = "no-store"
+        elif "Cache-Control" not in resp.headers:
+            resp.headers["Cache-Control"] = "no-cache"   # estáticos y SPA: se revalidan siempre (ETag); sin esto un módulo nuevo no sale hasta vaciar la caché
         return resp
 
 

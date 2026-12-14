@@ -321,3 +321,9 @@ def test_real_models_end_to_end(client, monkeypatch):
     jid = up(client, data=b.getvalue(), method="auto").json()["id"]
     job = run(client, jid)
     assert job["status"] == "done" and job["quality"]["checks"] and job["attempts"] and job["used_method"] in E.METHODS
+
+
+def test_static_and_spa_are_always_revalidated(client):
+    for path in ("/static/js/main.js", "/static/css/app.css", "/bgremove"):
+        assert client.get(path).headers["cache-control"] == "no-cache", path
+    assert client.get("/api/bgremove/info").headers["cache-control"] == "no-store"
