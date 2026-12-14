@@ -14,9 +14,9 @@ from . import db
 from .security import GuardMiddleware
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-SPA_ROUTES = ("/", "/pdf", "/ytmp3", "/calendar", "/calisthenics", "/expenses", "/ops", "/sqlviz", "/bgremove", "/design")
+SPA_ROUTES = ("/", "/pdf", "/ytmp3", "/calendar", "/calisthenics", "/expenses", "/ops", "/sqlviz", "/bgremove", "/settings", "/design")
 
-ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses", "ops", "logs", "sqlviz", "bgremove")   # se amplía módulo a módulo
+ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses", "ops", "logs", "sqlviz", "bgremove", "settings")   # se amplía módulo a módulo
 
 _stop = threading.Event()
 
@@ -43,11 +43,15 @@ async def lifespan(app: FastAPI):
 
     housekeeping.start_workers()
     housekeeping.run_once()
+    from .services import scheduler
+
+    scheduler.start()
     t = threading.Thread(target=_housekeeping, name="housekeeping", daemon=True)
     _stop.clear()
     t.start()
     yield
     _stop.set()
+    scheduler.stop()
     housekeeping.stop_workers()
 
 

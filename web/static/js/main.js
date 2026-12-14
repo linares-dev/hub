@@ -2,7 +2,7 @@ import { clear, h, icon, errorBox, skeleton } from "./ui.js";
 
 const NAV = [
   ["/pdf", "PDFs", "pdf"], ["/ytmp3", "YouTube a MP3", "music"], ["/calendar", "Calendario", "calendar"],
-  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"], ["/sqlviz", "Esquema SQL", "database"], ["/bgremove", "Quitar fondo", "image"],
+  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"], ["/sqlviz", "Esquema SQL", "database"], ["/bgremove", "Quitar fondo", "image"], ["/settings", "Ajustes", "settings"],
 ];
 const VIEWS = {
   "/": { title: "Inicio", load: () => import("./views/home.js") },
@@ -14,6 +14,7 @@ const VIEWS = {
   "/ops": { title: "Ops Hub", load: () => import("./views/ops.js") },
   "/sqlviz": { title: "Esquema SQL", load: () => import("./views/sqlviz.js") },
   "/bgremove": { title: "Quitar fondo", load: () => import("./views/bgremove.js") },
+  "/settings": { title: "Ajustes", load: () => import("./views/settings.js") },
   "/design": { title: "Sistema de diseño", load: () => import("./views/design.js") },
 };
 const shell = document.getElementById("shell"), view = document.getElementById("view");

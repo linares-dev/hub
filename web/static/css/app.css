@@ -331,3 +331,10 @@ input[type=range]{accent-color:var(--red);width:min(100%,260px)}
 @media (max-width:820px){.bg-grid{grid-template-columns:minmax(0,1fr)}.bg-prev{min-height:160px}}
 .bg-opts>*{min-width:0}.bg-opts .seg{flex-wrap:wrap;max-width:100%}
 .bg-job .row{flex-wrap:wrap}.bg-job .sql-name{min-width:0;flex-wrap:wrap}.hint.red{color:var(--red)}
+
+/* ---- Ajustes y tareas ---- */
+.err-inline{color:var(--red)}
+.rows{display:flex;flex-direction:column}
+.rowitem{display:flex;flex-direction:column;gap:6px;padding:12px 0;border-top:1px solid var(--line)}
+.rowitem:first-child{border-top:0}
+.rowitem .small{font-size:13px;overflow-wrap:anywhere}

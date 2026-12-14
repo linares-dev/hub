@@ -1,5 +1,6 @@
 import { h, clear, api, guard, toast, pageHead, card, button, iconButton, field, seg, tabs, badge, led, emptyState, confirmDialog, modal, errorBox, skeleton, withLoading } from "../ui.js";
 import { renderMarkdown, copyText } from "../md.js";
+import { jobsPanel } from "../jobs_panel.js";
 
 const KIND = { snippet: "Snippet", runbook: "Runbook" };
 const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1)} MB` : n > 1024 ? `${Math.round(n / 1024)} KB` : `${n} B`);
@@ -107,9 +108,9 @@ export default async function (root) {
     return res;
   }
 
-  const views = { snippets: viewSnippets, logs: viewLogs };
+  const views = { snippets: viewSnippets, logs: viewLogs, jobs: jobsPanel };
   async function go(tab) {
-    state.tab = tab; clear(tabBar).append(tabs([["snippets", "Snippets y runbooks"], ["logs", "Log-Lens"]], (t) => { go(t); }, tab));
+    state.tab = tab; clear(tabBar).append(tabs([["snippets", "Snippets y runbooks"], ["logs", "Log-Lens"], ["jobs", "Tareas"]], (t) => { go(t); }, tab));
     clear(body).append(skeleton(4));
     try { clear(body).append(await views[tab]()); } catch (e) { clear(body).append(errorBox(errMsg(e), () => go(tab))); }
   }

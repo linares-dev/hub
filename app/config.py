@@ -60,6 +60,8 @@ class Settings:
     bg_concurrency: int
     bg_models_dir: Path
     bg_auto_download: bool
+    ntfy_url: str = ""
+    ntfy_token: str = ""
 
     @property
     def sql_max_bytes(self) -> int:
@@ -106,4 +108,6 @@ def get_settings() -> Settings:
         bg_concurrency=_int("BG_CONCURRENCY", 1, 1, 2),
         bg_models_dir=Path(e("BG_MODELS_DIR", str(data_dir / "models"))),
         bg_auto_download=e("BG_AUTO_DOWNLOAD", "1") != "0",
+        ntfy_url=e("NTFY_URL", "").rstrip("/"),
+        ntfy_token=e("NTFY_TOKEN", ""),
     )
