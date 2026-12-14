@@ -30,7 +30,7 @@ MIN_INTERVAL = {                       # segundos entre peticiones al mismo serv
     "v3.football.api-sports.io": 1.3,
     "api.open-meteo.com": 0.6,
     "www.boe.es": 1.5,
-    "www.ctftime.org": 2.0, "ctftime.org": 2.0,
+    "www.ctftime.org": 10.0, "ctftime.org": 10.0,
 }
 _last: dict[str, float] = {}
 _host_lock: dict[str, threading.Lock] = defaultdict(threading.Lock)

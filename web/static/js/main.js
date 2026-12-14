@@ -2,7 +2,7 @@ import { clear, h, icon, errorBox, skeleton } from "./ui.js";
 
 const NAV = [
   ["/pdf", "PDFs", "pdf"], ["/ytmp3", "YouTube a MP3", "music"], ["/calendar", "Calendario", "calendar"],
-  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"], ["/sqlviz", "Esquema SQL", "database"], ["/bgremove", "Quitar fondo", "image"], ["/fcb", "FC Barcelona", "ball"], ["/meteo", "Meteo y nieve", "snow"], ["/radar", "Radar", "radar"], ["/inbox", "Bandeja", "inbox"], ["/settings", "Ajustes", "settings"],
+  ["/calisthenics", "Calistenia", "pulse"], ["/expenses", "Gastos", "euro"], ["/ops", "Ops Hub", "terminal"], ["/sqlviz", "Esquema SQL", "database"], ["/bgremove", "Quitar fondo", "image"], ["/fcb", "FC Barcelona", "ball"], ["/meteo", "Meteo y nieve", "snow"], ["/radar", "Radar", "radar"], ["/eventos", "Eventos tech", "flag"], ["/inbox", "Bandeja", "inbox"], ["/settings", "Ajustes", "settings"],
 ];
 const VIEWS = {
   "/": { title: "Inicio", load: () => import("./views/home.js") },
@@ -16,6 +16,7 @@ const VIEWS = {
   "/bgremove": { title: "Quitar fondo", load: () => import("./views/bgremove.js") },
   "/meteo": { title: "Meteo y nieve", load: () => import("./views/meteo.js") },
   "/radar": { title: "Radar", load: () => import("./views/radar.js") },
+  "/eventos": { title: "Eventos tech", load: () => import("./views/eventos.js") },
   "/fcb": { title: "FC Barcelona", load: () => import("./views/fcb.js") },
   "/inbox": { title: "Bandeja", load: () => import("./views/inbox.js") },
   "/settings": { title: "Ajustes", load: () => import("./views/settings.js") },

@@ -129,6 +129,9 @@ Todos los comandos son de **solo lectura** (un test impide añadir `rm`, `reboot
 ## Radar (`/radar`)
 Plazas TIC públicas, ayudas y becas, y cursos gratuitos. Un solo motor lee fuentes abiertas (BOE, BDNS, CIDO/BOPB, RAISC, cursos del SOC y de Conforcat), filtra por reglas y palabras clave contra un **perfil por categorías** y solo avisa (`hub-radar`) cuando algo nuevo encaja con puntuación suficiente. El perfil no admite NIE, renta, importes, notas ni discapacidad: esos requisitos los compruebas tú en la convocatoria, y el Radar los señala como «Comprueba». Lo descartado se ve con su motivo. DOGC, SOC y SEPE no se leen (su `robots.txt` lo prohíbe). Las 6 tareas `radar_*` se ven en /ops. Capturas: `docs/screenshots/radar-*`.
 
+## Eventos tech (`/eventos`)
+CTFs online abiertos y presenciales en Barcelona (CTFtime), hackathons presenciales (Devpost, solo España) y actividades tech de la agenda de Catalunya. Avisa por `hub-eventos` cuando aparece uno nuevo con puntuación suficiente y, si pulsas «Seguir», 24 h antes de que empiece. Lo que no cubre ninguna fuente abierta (Meetup, Eventbrite, Luma, MLH) sale como «no disponible» en la pestaña Fuentes. Tareas `eventos_*` visibles en /ops. Capturas: `docs/screenshots/eventos-*`.
+
 ## Seguridad
 
 - **Allowlist por IP** (IP del socket; `X-Forwarded-For` se ignora): `ALLOW_FULL_IPS` accede a todo; `ALLOW_WEBHOOK_IPS` solo a `POST /api/webhooks/grafana`; `/health` es público; el resto recibe 403. Además, el firewall del LXC solo admite el 8080 desde esas IPs.
