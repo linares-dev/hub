@@ -17,16 +17,19 @@
 - [x] Módulo 8 — Quitar fondo (/bgremove) — `services/bgengine.py` (motor: métodos, comprobación, cadena auto), `services/bgremove.py` (trabajos, TTL, modelos con sha256), `routers/bgremove.py`, migración 008, `views/bgremove.js`, `tests/test_bgremove.py`, `tools/e2e_bgremove.py`. Contenedor a 1536m por ONNX. Caducidad comprobada en vivo (fila y carpeta borradas <75 s tras vencer).
 - [x] Snippets de diagnóstico de Ops Hub (2026-12-14) — `tools/seed_ops_snippets.py` (48 entre snippets y runbooks: sistema, servicios, puertos, nmap, red, disco, logs, seguridad, config…), idempotente, solo lectura (test que prohíbe comandos destructivos), `tools/e2e_ops_snippets.py`; vista previa de la lista sin marcas Markdown.
 
-## Ampliación dic-2026 (2026-12-14) — ESPERANDO OK DEL USUARIO
-SPEC §7 escrita (borrador). Sin código ni infraestructura tocados. Orden propuesto: A Avisos → B Meteo básica → C Bandeja → D FC Barcelona → E Meteo avanzada → F Radar → G Eventos tech.
-- [ ] Fase A — Avisos (ntfy + servicio notify + Ajustes) — BLOQUEADA: elegir opción (recomendada A1), OK de `202.fw` IN 8090, vhost `ntfy.lab` en Caddy, Tailscale/CA en el móvil
-- [ ] Fase B — Meteo básica (lluvia matinal, powder, diario de esquí) — depende de A
-- [ ] Fase C — Bandeja móvil↔PC (QR, PWA) — BLOQUEADA: OK vhost `drop.lab` sin Authelia, CA en el móvil
-- [ ] Fase D — FC Barcelona — BLOQUEADA: decisión gratis/probar API-Football/pago y claves del usuario
-- [ ] Fase E — Meteo avanzada (pistas, aludes, carreteras) — auditoría de cobertura previa; clave Météo-France
-- [ ] Fase F — Radar — BLOQUEADA: preguntas de perfil (7.9)
-- [ ] Fase G — Eventos tech
-Estado previo (2026-12-14 20:30 Madrid): cron 03:30 UTC activo (última copia 2026-12-14 03:30 UTC); 202 en «Mensual todos» (`all`, próxima 2027-01-01 03:00); vzdump del 102 sin fallo real (el error de 2026-12-04 era mi prueba); sin `.git` ni `.env` duplicados en el 102; 436 tests en verde; /health 200; 202: 2 vCPU, carga 0,28, 1,8 GB de RAM disponibles, 16 GB de disco libres (30 % usado).
+## Ampliación dic-2026 (2026-12-14) — OKs recibidos, infraestructura aplicada; el código lo hace el /goal
+SPEC §7 actualizada con las decisiones del usuario (bloques DECIDIDO) y la infraestructura aplicada (§7.10). Sin código de módulos escrito todavía. Orden: A Avisos → B Meteo básica → C Bandeja → D FC Barcelona → E Meteo avanzada → F Radar → G Eventos tech.
+- [x] Infra de la ampliación (2026-12-14): ntfy en el 202 (`/opt/ntfy`, `192.168.1.202:8090`, deny-all, usuarios `hub` y `movil`, token en `.env`), `202.fw` IN 8090, vhosts `ntfy.lab` y `drop.lab` en Caddy, `exclude-path data/inbox` en el vzdump. Informe `informes/2026-12-14-hub-infra-avisos.md` del repo del homelab.
+- [ ] Usuario: instalar la CA del lab en el iPhone, confiar en ella, instalar ntfy y suscribirse a `hub-test` (`docs/avisos-iphone.md`); probar con `/root/homelab/hub-infra/ntfy-prueba.sh` en el 200.
+- [ ] Fase A — Avisos (servicio `notify` con cliente ntfy, Ajustes con silencio 23:00–07:30 y excepción del modo partido, botón de prueba, historial) — puede empezar ya; NTFY_URL/NTFY_TOKEN ya están en `.env`
+- [ ] Fase B — Meteo básica (lluvia matinal, powder en La Molina/Masella/Grandvalira/Pal Arinsal con 20 cm/24 h, 13 estaciones de consulta, diario de esquí) — depende de A
+- [ ] Fase C — Bandeja móvil↔PC (QR, PWA, tokens por dispositivo con hash/revocación/último uso, rate limit en la app, 100 MB, autocontenida bajo `/inbox/m/`)
+- [ ] Fase D — FC Barcelona (football-data.org + TheSportsDB, prueba de API-Football, `.ics`, sin spoilers, registro de cobertura) — claves pendientes del usuario: `FOOTBALL_DATA_TOKEN`, `API_FOOTBALL_KEY`
+- [ ] Fase E — Meteo avanzada (pistas, aludes, carreteras C-16/C-17/N-260/N-152/N-145/C-14 + N-230/C-28/C-13/L-500) — auditoría de cobertura previa; clave `METEOFRANCE_API_KEY` pendiente del usuario; Andorra «no disponible»
+- [ ] Fase F — Radar (perfil por categorías, grupos B/C1, Cataluña y estatal; sin NIE/renta/notas)
+- [ ] Fase G — Eventos tech (presenciales en Barcelona + CTF online)
+Bloqueos para el /goal: ninguno para las fases A, B, C y G; D y E funcionan «degradadas» hasta que el usuario cree las claves.
+Estado previo (2026-12-14 20:30 Madrid): cron 03:30 UTC activo; 202 en «Mensual todos»; 436 tests en verde; /health 200; 202 con 16 GB libres y ~1,8 GB de RAM disponible.
 
 ## Cambio de alcance (2026-12-12, noche)
 - Añadida la sección 6 del SPEC (diseño y acabado). Orden: esqueleto/PDFs en curso → **Fase D (sistema de diseño) ya** → seguir módulos → **Fase P** antes de la verificación final. Estado: esqueleto de la app y backend de PDFs escritos, tests en ajuste; la UI actual es provisional (azul) y se reemplaza en la Fase D.
