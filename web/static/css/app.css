@@ -343,3 +343,10 @@ input[type=range]{accent-color:var(--red);width:min(100%,260px)}
 .qr.expired{opacity:.15}
 .inbox-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10em;overflow:auto}
 .inbox-body a{color:var(--red);word-break:break-all}
+.fcb-vs{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font:400 24px/1.1 "Anton",Impact,sans-serif;letter-spacing:2px;text-transform:uppercase;margin:8px 0}
+.fcb-table{width:100%;border-collapse:collapse}
+.fcb-table th,.fcb-table td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums}
+.fcb-table th.num,.fcb-table td.num{text-align:right}
+.fcb-table tr.me td{background:rgba(255,42,42,.08);color:var(--text);font-weight:700}
+.steps{margin:0;padding-left:18px;font-size:14px}
+@media (max-width:640px){.hide-m{display:none}}

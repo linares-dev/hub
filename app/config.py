@@ -69,6 +69,9 @@ class Settings:
     inbox_ttl_days: int = 7
     inbox_max_items: int = 200
     inbox_max_devices: int = 5
+    football_data_token: str = ""
+    api_football_key: str = ""
+    meteofrance_api_key: str = ""
 
     @property
     def sql_max_bytes(self) -> int:
@@ -132,4 +135,7 @@ def get_settings() -> Settings:
         inbox_ttl_days=_int("INBOX_TTL_DAYS", 7, 1, 30),
         inbox_max_items=_int("INBOX_MAX_ITEMS", 200, 5, 5000),
         inbox_max_devices=_int("INBOX_MAX_DEVICES", 5, 1, 20),
+        football_data_token=e("FOOTBALL_DATA_TOKEN", "").strip(),
+        api_football_key=e("API_FOOTBALL_KEY", "").strip(),
+        meteofrance_api_key=e("METEOFRANCE_API_KEY", "").strip(),
     )

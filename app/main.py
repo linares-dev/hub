@@ -14,9 +14,9 @@ from . import db
 from .security import GuardMiddleware
 
 WEB_DIR = Path(__file__).resolve().parent.parent / "web"
-SPA_ROUTES = ("/", "/pdf", "/ytmp3", "/calendar", "/calisthenics", "/expenses", "/ops", "/sqlviz", "/bgremove", "/settings", "/inbox", "/design")
+SPA_ROUTES = ("/", "/pdf", "/ytmp3", "/calendar", "/calisthenics", "/expenses", "/ops", "/sqlviz", "/bgremove", "/settings", "/inbox", "/fcb", "/design")
 
-ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses", "ops", "logs", "sqlviz", "bgremove", "settings", "inbox")   # se amplía módulo a módulo
+ROUTERS = ("pdf", "ytmp3", "calendar", "webhooks", "calisthenics", "expenses", "ops", "logs", "sqlviz", "bgremove", "settings", "inbox", "fcb")   # se amplía módulo a módulo
 
 _stop = threading.Event()
 
