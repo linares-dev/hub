@@ -12,7 +12,7 @@ Requisito: la app **Tailscale** del iPhone conectada (también cuando esperas av
 ## 2. ntfy
 1. App Store → **ntfy** → abre y permite las notificaciones.
 2. Ajustes de la app → **Default server** = `https://ntfy.lab.home.arpa` (exactamente igual que el `base-url` del servidor, sin barra final: si no coincide el push instantáneo no funciona).
-3. Ajustes → **Users** → añadir: servidor `https://ntfy.lab.home.arpa`, usuario `movil`, contraseña de `/root/.hub-secrets/ntfy-movil.txt` del LXC 200 (puedes cambiarla con `docker exec -it ntfy ntfy user change-pass movil` en el 202).
+3. Ajustes → **Users** → añadir: servidor `https://ntfy.lab.home.arpa`, usuario `movil`, contraseña de la entrada «ntfy (iPhone)» de Vaultwarden (puedes cambiarla con `docker exec -it ntfy ntfy user change-pass movil` en el 202).
 4. «+» → topic **`hub-test`** → Subscribe. Más adelante: `hub-sistema`, `hub-meteo`, `hub-fcb`, `hub-radar`, `hub-bandeja` (el usuario `movil` solo puede leer `hub-*`).
 5. Prueba desde el LXC 200: `/root/homelab/hub-infra/ntfy-prueba.sh` → debe sonar en el iPhone al momento. Si llega como «Nuevo mensaje» sin texto, el iPhone no alcanza el servidor (Tailscale desconectado, perfil sin confianza total o `Default server` distinto).
 6. Si la app de ntfy rechazara el certificado (no se ha podido confirmar que la app de iOS acepte CA propias; usa el almacén del sistema): avisa y se valora (a) el certificado HTTPS de Tailscale (`*.ts.net`, de confianza pública; necesita activar HTTPS en el tailnet) o (b) ntfy.sh con topic secreto.
