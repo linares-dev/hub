@@ -25,3 +25,4 @@ Los hashes que citan esos informes (`21bf23b`, `bac9315`, `466d0cb`, `2a59d9a`, 
 | Fecha | Informe | Tema |
 |---|---|---|
 | 2026-12-15 | [publicacion-repo](2026-12-15-publicacion-repo.md) | publicación del repo: gitleaks, deploy key, revisión de capturas |
+| 2026-12-15 | [bandeja-ios](2026-12-15-bandeja-ios.md) | bandeja: vinculación de la app anclada de iOS (código corto) |
