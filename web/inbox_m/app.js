@@ -4,6 +4,9 @@
   const KEY = "hub.inbox.token";
   const app = document.getElementById("app"), statusEl = document.getElementById("status"), toasts = document.getElementById("toasts");
   let token = null, rev = null, busy = false;
+  // iOS: la web anclada a inicio tiene su propio almacenamiento, separado de Safari (hay que vincularla desde dentro)
+  const standalone = navigator.standalone === true || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  const isIOS = /iPhone|iPad|iPod/.test(navigator.userAgent);
   try { token = localStorage.getItem(KEY); } catch (_) { /* modo privado */ }
 
   const h = (tag, props = {}, ...kids) => {
@@ -25,9 +28,20 @@
   function unpair(msg) {
     try { localStorage.removeItem(KEY); } catch (_) { /* nada */ }
     token = null; rev = null; setStatus("Sin vincular", true);
+    const input = h("input", { id: "pairCode", type: "text", inputmode: "text", autocapitalize: "characters", autocomplete: "off", autocorrect: "off", spellcheck: "false",
+      maxlength: "200", placeholder: "ABCD-EFGH", "aria-label": "Código de vinculación de 8 caracteres" });
+    const go = h("button", { class: "btn", type: "button", onClick: async () => {
+      const v = input.value.trim(); if (!v) { input.focus(); return; }
+      go.disabled = true; await pairWith(v); go.disabled = false;
+      if (token) { await render(); startPolling(); }
+    } }, "Vincular");
+    input.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
     app.replaceChildren(h("section", { class: "card" }, h("h2", {}, "Sin vincular"),
       h("p", {}, msg || "Este móvil no está vinculado a la bandeja."),
-      h("p", { class: "muted small" }, "En el PC abre Hub → Bandeja → «Vincular móvil» y escanea el QR con la cámara del iPhone. El código caduca a los 2 minutos.")));
+      standalone ? h("p", { class: "muted small" }, "Esta app anclada guarda su propia vinculación, separada de Safari: hay que vincularla desde aquí.") : null,
+      h("p", { class: "muted small" }, "En el PC abre Hub → Bandeja → «Vincular móvil» y escribe aquí el código de 8 caracteres (caduca a los 2 minutos)."
+        + (standalone ? "" : " También puedes escanear el QR con la cámara del iPhone.")),
+      h("label", { class: "muted small", for: "pairCode" }, "Código"), input, h("div", { class: "row" }, go)));
   }
 
   async function api(path, opts = {}) {
@@ -39,19 +53,23 @@
     return opts.raw ? res : res.status === 204 ? null : res.json();
   }
 
-  async function pairFromHash() {
-    const m = /^#pair=([A-Za-z0-9_-]+)$/.exec(location.hash);
-    if (!m) return;
-    history.replaceState(null, "", location.pathname);       // el código no se queda en la barra ni en el historial
+  async function pairWith(raw) {
     const ua = navigator.userAgent;
-    const name = /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Móvil";
+    const name = (/iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : "Móvil") + (standalone ? " (app anclada)" : "");
     try {
-      const res = await fetch("/inbox/m/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: m[1], name }) });
-      const data = await res.json();
+      const res = await fetch("/inbox/m/api/pair", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: raw, name }) });
+      const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.detail || res.statusText);
       token = data.token; try { localStorage.setItem(KEY, token); } catch (_) { /* nada */ }
       toast("Móvil vinculado");
     } catch (e) { unpair(`No se pudo vincular: ${e.message}`); }
+  }
+
+  async function pairFromHash() {
+    const m = /^#pair=([A-Za-z0-9_-]+)$/.exec(location.hash);
+    if (!m) return;
+    history.replaceState(null, "", location.pathname);       // el código no se queda en la barra ni en el historial
+    await pairWith(m[1]);
   }
 
   function composer(onSent) {
@@ -122,6 +140,7 @@
       const list = h("section", { class: "card" }, h("h2", {}, "Elementos"),
         d.items.length ? d.items.map((it) => itemView(it, render)) : h("div", { class: "empty" }, "Bandeja vacía. Envía algo desde aquí o desde el PC."),
         h("p", { class: "muted small" }, `${d.usage.count}/${d.usage.max_items} elementos · ${fmtSize(d.usage.bytes)} de ${fmtSize(d.usage.quota_bytes)} · caducan a los ${d.usage.ttl_days} días (lo fijado no).`));
+      if (isIOS && !standalone) list.append(h("p", { class: "muted small" }, "Si anclas esta página a la pantalla de inicio, esa app se vincula aparte: en el PC pulsa «Vincular móvil» y escribe el código en la app anclada."));
       const keep = document.getElementById("txt")?.value;
       app.replaceChildren(composer(render), list);
       if (keep) document.getElementById("txt").value = keep;
@@ -135,17 +154,20 @@
     try { const r = await api("/rev"); if (r.rev !== rev) await render(); setStatus(statusEl.textContent === "Sin conexión" ? "Vinculado" : statusEl.textContent, false); } catch (e) { if (e.message !== "401") setStatus("Sin conexión", true); }
   }
 
+  let pollTimer = null;
+  function startPolling() { if (!pollTimer) pollTimer = setInterval(poll, 5000); }
+
   (async () => {
     await pairFromHash();
     if (!token) {
       if (!app.firstChild) unpair();
-      window.addEventListener("hashchange", async () => { await pairFromHash(); if (token) { await render(); setInterval(poll, 5000); } });
+      window.addEventListener("hashchange", async () => { await pairFromHash(); if (token) { await render(); startPolling(); } });
       return;
     }
     await render();
     // si la página ya estaba abierta y se escanea otro QR, el cambio de #pair= no recarga: se vincula igual
     window.addEventListener("hashchange", async () => { await pairFromHash(); if (token) { rev = null; await render(); } });
-    setInterval(poll, 5000);
+    startPolling();
     document.addEventListener("visibilitychange", () => { if (!document.hidden) poll(); });
   })();
 })();

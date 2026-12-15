@@ -12,10 +12,17 @@ Requisito: la app **Tailscale** del iPhone conectada (también cuando esperas av
 ## 2. ntfy
 1. App Store → **ntfy** → abre y permite las notificaciones.
 2. Ajustes de la app → **Default server** = `https://ntfy.lab.home.arpa` (exactamente igual que el `base-url` del servidor, sin barra final: si no coincide el push instantáneo no funciona).
-3. Ajustes → **Users** → añadir: servidor `https://ntfy.lab.home.arpa`, usuario `movil`, contraseña de la entrada «ntfy (iPhone)» de Vaultwarden (puedes cambiarla con `docker exec -it ntfy ntfy user change-pass movil` en el 202).
+3. Ajustes → **Users** → añadir: servidor `https://ntfy.lab.home.arpa`, usuario `movil`, contraseña de `/root/.hub-secrets/ntfy-movil.txt` del LXC 200 (puedes cambiarla con `docker exec -it ntfy ntfy user change-pass movil` en el 202).
 4. «+» → topic **`hub-test`** → Subscribe. Más adelante: `hub-sistema`, `hub-meteo`, `hub-fcb`, `hub-radar`, `hub-bandeja` (el usuario `movil` solo puede leer `hub-*`).
 5. Prueba desde el LXC 200: `/root/homelab/hub-infra/ntfy-prueba.sh` → debe sonar en el iPhone al momento. Si llega como «Nuevo mensaje» sin texto, el iPhone no alcanza el servidor (Tailscale desconectado, perfil sin confianza total o `Default server` distinto).
 6. Si la app de ntfy rechazara el certificado (no se ha podido confirmar que la app de iOS acepte CA propias; usa el almacén del sistema): avisa y se valora (a) el certificado HTTPS de Tailscale (`*.ts.net`, de confianza pública; necesita activar HTTPS en el tailnet) o (b) ntfy.sh con topic secreto.
 
 ## 3. Calendario suscrito del Barça (disponible cuando esté la fase del Barça)
 Ajustes > Calendario > Cuentas > Añadir cuenta > Otra > **Añadir calendario suscrito** → URL `https://drop.lab.home.arpa/fcb/calendar.ics?token=…` (el token lo genera el Hub en «Dispositivos», uno por dispositivo y revocable) → Siguiente → Guardar. Frecuencia: Ajustes > Calendario > Cuentas > Obtener datos nuevos > Calendarios suscritos (cada hora). Google Calendar no puede suscribirse (sus servidores no llegan al Hub).
+
+## Bandeja: Safari frente a la app anclada a inicio
+En iOS, una web **anclada a la pantalla de inicio guarda sus datos aparte de Safari**. Si vinculas el móvil escaneando el QR (se abre en Safari) y después anclas la página, la app anclada arranca «sin vincular» aunque el PC siga mostrando el dispositivo como vinculado.
+1. Abre la app anclada: verás «Sin vincular» y un campo de código.
+2. En el PC: Hub → Bandeja → «Vincular móvil». Debajo del QR aparece un código de 8 caracteres (`XXXX-XXXX`, caduca a los 2 minutos).
+3. Escríbelo en la app anclada (da igual mayúsculas o guion) y pulsa «Vincular». Esa app queda vinculada con su propio token, como «iPhone (app anclada)».
+4. Si en el PC ves «Sin uso desde hace…» en un dispositivo, el móvil ha perdido su vinculación: revócalo y vincúlalo de nuevo. Safari además borra los datos de una web que no visitas en 7 días.

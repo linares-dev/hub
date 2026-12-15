@@ -159,7 +159,7 @@ def pc_delete(item_id: int, conn=Depends(get_db, scope="function")):
 def pc_pair(conn=Depends(get_db, scope="function")):
     p = svc.create_pair_code(conn)
     url = f"{get_settings().drop_url}/inbox/m/#pair={p['code']}"
-    return {"url": url, "svg": _qr_svg(url), "expires_in": p["expires_in"]}
+    return {"url": url, "svg": _qr_svg(url), "short_code": p["short_code"], "expires_in": p["expires_in"]}
 
 
 @router.put("/api/inbox/devices/{device_id}")

@@ -341,6 +341,7 @@ input[type=range]{accent-color:var(--red);width:min(100%,260px)}
 .qr{background:#fff;padding:12px;width:min(280px,100%);margin:0 auto;border-radius:3px}
 .qr svg{display:block;width:100%;height:auto}
 .qr.expired{opacity:.15}
+.paircode{font:700 28px var(--mono);letter-spacing:6px;text-align:center;color:var(--text);margin:0;font-variant-numeric:tabular-nums}
 .inbox-body{white-space:pre-wrap;overflow-wrap:anywhere;max-height:10em;overflow:auto}
 .inbox-body a{color:var(--red);word-break:break-all}
 .fcb-vs{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap;font:400 24px/1.1 "Anton",Impact,sans-serif;letter-spacing:2px;text-transform:uppercase;margin:8px 0}

@@ -21,6 +21,8 @@ from . import scheduler
 
 TEXT_MAX = 100 * 1024
 PAIR_TTL_S = 120
+SHORT_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"     # sin 0/O/1/I/L: se escribe a mano en el móvil
+SHORT_LEN = 8
 TOKEN_PREFIX = "hbx_"
 # Límites de uso (peticiones por minuto) y bloqueo por fallos; módulo-nivel para poder ajustarlos en las pruebas.
 LIMIT_IP, LIMIT_TOKEN, LIMIT_UPLOAD = 120, 120, 20
@@ -91,28 +93,49 @@ def active_devices(conn) -> list:
     return conn.execute("SELECT id, name, created_at, last_used_at, last_ip FROM inbox_devices WHERE revoked_at IS NULL ORDER BY id").fetchall()
 
 
+def _norm_short(raw: str) -> str | None:
+    """«abcd-efgh» → «ABCDEFGH» si tiene forma de código corto; None si no."""
+    c = re.sub(r"[\s-]", "", raw or "").upper()
+    return c if len(c) == SHORT_LEN and all(ch in SHORT_ALPHABET for ch in c) else None
+
+
+def _short_hash(short: str) -> str:
+    return hash_secret("s:" + short)
+
+
 def create_pair_code(conn) -> dict:
     s = get_settings()
     if len(active_devices(conn)) >= s.inbox_max_devices:
         raise HTTPException(409, f"ya hay {s.inbox_max_devices} dispositivos vinculados: revoca alguno antes de añadir otro")
     conn.execute("DELETE FROM inbox_pairings WHERE expires_at < ? OR used_at IS NOT NULL", (now_iso(datetime.now(timezone.utc) - timedelta(hours=1)),))
     code = secrets.token_urlsafe(24)
+    short = "".join(secrets.choice(SHORT_ALPHABET) for _ in range(SHORT_LEN))
+    grp = secrets.token_hex(8)
     now = datetime.now(timezone.utc)
-    conn.execute("INSERT INTO inbox_pairings(code_hash, created_at, expires_at) VALUES (?,?,?)",
-                 (hash_secret(code), now_iso(now), now_iso(now + timedelta(seconds=PAIR_TTL_S))))
-    return {"code": code, "expires_in": PAIR_TTL_S}
+    created, expires = now_iso(now), now_iso(now + timedelta(seconds=PAIR_TTL_S))
+    for h in (hash_secret(code), _short_hash(short)):
+        conn.execute("INSERT INTO inbox_pairings(code_hash, created_at, expires_at, grp) VALUES (?,?,?,?)", (h, created, expires, grp))
+    return {"code": code, "short_code": f"{short[:4]}-{short[4:]}", "expires_in": PAIR_TTL_S}
 
 
 def redeem_pair_code(conn, code: str, name: str, ip: str) -> dict:
-    """Canjea un código de un solo uso por un token de dispositivo (se devuelve una única vez; en BD solo queda su hash)."""
-    code = (code or "").strip()
-    if not code or len(code) > 128:
+    """Canjea un código de un solo uso (el largo del QR o el corto de 8 caracteres) por un token de dispositivo
+    (se devuelve una única vez; en BD solo queda su hash)."""
+    raw = (code or "").strip()
+    if not raw or len(raw) > 200:
         raise HTTPException(400, "código no válido")
+    m = re.search(r"pair=([A-Za-z0-9_-]+)", raw)                  # también vale pegar el enlace entero
+    if m:
+        raw = m.group(1)
+    short = _norm_short(raw)
+    key = _short_hash(short) if short else hash_secret(raw)
     cur = conn.execute("UPDATE inbox_pairings SET used_at=? WHERE code_hash=? AND used_at IS NULL AND expires_at>?",
-                       (now_iso(), hash_secret(code), now_iso()))
+                       (now_iso(), key, now_iso()))
     if cur.rowcount != 1:
         register_fail(ip, "pair")
         raise HTTPException(400, "código caducado o ya usado: genera otro en el PC")
+    conn.execute("UPDATE inbox_pairings SET used_at=? WHERE used_at IS NULL AND grp IS NOT NULL "
+                 "AND grp=(SELECT grp FROM inbox_pairings WHERE code_hash=?)", (now_iso(), key))
     s = get_settings()
     if len(active_devices(conn)) >= s.inbox_max_devices:
         raise HTTPException(409, "se alcanzó el máximo de dispositivos vinculados")

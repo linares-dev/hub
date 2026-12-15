@@ -42,19 +42,27 @@ export default async function (root) {
     const tick = setInterval(() => { secs -= 1; left.textContent = secs > 0 ? `${Math.floor(secs / 60)}:${String(secs % 60).padStart(2, "0")}` : "caducado"; if (secs <= 0) { clearInterval(tick); qr.classList.add("expired"); } }, 1000);
     const dlg = modal({ title: "Vincular móvil", onClose: () => { clearInterval(tick); load(); },
       body: h("div", { class: "stack" }, qr, h("p", { class: "hint" }, "Abre la cámara del iPhone, apunta al QR y pulsa el aviso. El móvil necesita la CA del lab instalada y Tailscale conectado."),
+        h("p", { class: "hint small" }, "Para la app anclada a inicio (guarda su vinculación aparte de Safari), escribe este código en ella:"),
+        h("p", { class: "paircode", "aria-label": "Código de vinculación" }, data.short_code),
         h("p", {}, "Caduca en ", left, " · un solo uso"), h("p", { class: "hint small" }, "También puedes copiar el enlace y abrirlo en el móvil:"),
         button("Copiar enlace", { variant: "secondary", small: true, icon: "copy", onClick: async () => toast((await copyText(data.url)) ? "Enlace copiado" : "No se pudo copiar", "ok") })),
       actions: [button("Cerrar", { variant: "secondary", onClick: () => dlg.close() })] });
   }
 
   // ------------------------------------------------------------ pintado
+  const IDLE_H = 12;
+  const idleHours = (d) => (Date.now() - new Date(d.last_used_at || d.created_at).getTime()) / 3600000;
+  const fmtIdle = (hrs) => (hrs >= 48 ? `${Math.floor(hrs / 24)} d` : `${Math.floor(hrs)} h`);
+
   function devicesCard() {
     const rows = state.devices.length ? state.devices.map((d) => h("div", { class: "rowitem" },
       h("div", { class: "row between" }, h("strong", {}, d.name), button("Revocar", { variant: "danger", small: true, onClick: async () => {
         if (!(await confirmDialog({ title: "Revocar dispositivo", text: `«${d.name}» dejará de poder usar la bandeja. Tendrás que vincularlo de nuevo con un QR.`, confirmLabel: "Revocar" }))) return;
         await guard(() => api(`/api/inbox/devices/${d.id}`, { method: "DELETE" }), "Dispositivo revocado"); load();
       } })),
-      h("div", { class: "muted small" }, `Vinculado ${fmt(d.created_at)} · último uso ${fmt(d.last_used_at)}${d.last_ip ? ` · ${d.last_ip}` : ""}`))) :
+      h("div", { class: "muted small" }, `Vinculado ${fmt(d.created_at)} · último uso ${fmt(d.last_used_at)}${d.last_ip ? ` · ${d.last_ip}` : ""}`),
+      idleHours(d) >= IDLE_H ? h("div", { class: "row" }, badge(`Sin uso desde hace ${fmtIdle(idleHours(d))}`, "warn"),
+        h("span", { class: "muted small" }, "Puede que el móvil haya perdido su vinculación (la app anclada de iOS guarda la suya aparte de Safari). Si es así, revócalo y vincúlalo de nuevo.")) : null)) :
       [emptyState({ title: "Ningún móvil vinculado", text: "Pulsa «Vincular móvil» y escanea el QR con el iPhone.", iconName: "inbox" })];
     return card("Dispositivos", h("div", { class: "row between" }, h("span", { class: "hint" }, `${state.devices.length} ${state.devices.length === 1 ? "vinculado" : "vinculados"}`), button("Vincular móvil", { icon: "plus", small: true, onClick: pairModal })), h("div", { class: "rows" }, rows));
   }

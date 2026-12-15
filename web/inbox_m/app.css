@@ -20,7 +20,8 @@ main{padding:16px;display:flex;flex-direction:column;gap:16px;max-width:640px;ma
 .card::before{top:-1px;left:-1px;border-right:0;border-bottom:0}.card::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
 label.lbl{display:block;font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
 textarea{width:100%;min-height:92px;resize:vertical;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:10px;font:inherit}
-textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+input[type=text]{width:100%;background:var(--surface);color:var(--text);border:1px solid var(--line);border-radius:3px;padding:12px 10px;font:700 18px var(--mono);letter-spacing:4px;text-transform:uppercase;margin:6px 0 12px}
+input[type=text]:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .btn{appearance:none;font:700 12px var(--mono);letter-spacing:2px;text-transform:uppercase;background:var(--red);color:#000;border:1px solid var(--red);border-radius:3px;padding:12px 14px;min-height:44px;cursor:pointer;flex:1 1 auto}
 .btn.sec{background:transparent;color:var(--text);border-color:var(--line)}

@@ -298,3 +298,73 @@ def test_revocar_surte_efecto_antes_de_responder(client, raw_db):
     # sin ninguna espera: la lectura inmediata desde otra conexión ya ve la revocación
     assert raw_db.execute("SELECT revoked_at FROM inbox_devices WHERE id=?", (data["device_id"],)).fetchone()[0] is not None
     assert client.get("/inbox/m/api/items", headers=hdr).status_code == 401
+
+
+# ------------------------------------------------------------------ código corto (app anclada de iOS)
+def _pair_codes(client):
+    r = client.post("/api/inbox/pair").json()
+    return r["url"].split("#pair=")[1], r["short_code"]
+
+
+def test_codigo_corto_tiene_forma_y_alfabeto_sin_ambiguos(client):
+    assert not set("01OIL") & set(svc.SHORT_ALPHABET)
+    _, short = _pair_codes(client)
+    assert len(short) == 9 and short[4] == "-"
+    assert set(short.replace("-", "")) <= set(svc.SHORT_ALPHABET) and not set("01OIL") & set(short)
+
+
+def test_codigo_corto_vincula_y_da_token_valido(client):
+    _, short = _pair_codes(client)
+    t = client.post("/inbox/m/api/pair", json={"code": short, "name": "iPhone (app anclada)"}, headers=DROP)
+    assert t.status_code == 200, t.text
+    hdr = {"Authorization": f"Bearer {t.json()['token']}", **DROP}
+    assert client.get("/inbox/m/api/items", headers=hdr).status_code == 200
+
+
+def test_codigo_corto_acepta_minusculas_espacios_y_sin_guion(client):
+    _, short = _pair_codes(client)
+    escrito = " " + short.lower().replace("-", " ") + " "
+    assert client.post("/inbox/m/api/pair", json={"code": escrito, "name": "x"}, headers=DROP).status_code == 200
+
+
+def test_codigo_corto_y_largo_son_de_un_solo_uso_conjunto(client):
+    largo, short = _pair_codes(client)
+    assert client.post("/inbox/m/api/pair", json={"code": short, "name": "a"}, headers=DROP).status_code == 200
+    # el QR del mismo emparejamiento ya no sirve, ni el corto otra vez
+    assert client.post("/inbox/m/api/pair", json={"code": largo, "name": "b"}, headers=DROP).status_code == 400
+    assert client.post("/inbox/m/api/pair", json={"code": short, "name": "c"}, headers=DROP).status_code == 400
+    # y al revés
+    largo2, short2 = _pair_codes(client)
+    assert client.post("/inbox/m/api/pair", json={"code": largo2, "name": "d"}, headers=DROP).status_code == 200
+    assert client.post("/inbox/m/api/pair", json={"code": short2, "name": "e"}, headers=DROP).status_code == 400
+
+
+def test_codigo_corto_caduca(client, raw_db):
+    _, short = _pair_codes(client)
+    raw_db.execute("UPDATE inbox_pairings SET expires_at='2000-01-01T00:00:00Z'"); raw_db.commit()
+    assert client.post("/inbox/m/api/pair", json={"code": short, "name": "x"}, headers=DROP).status_code == 400
+
+
+def test_se_puede_pegar_el_enlace_entero(client):
+    largo, _ = _pair_codes(client)
+    enlace = f"https://drop.lab.home.arpa/inbox/m/#pair={largo}"
+    assert client.post("/inbox/m/api/pair", json={"code": enlace, "name": "x"}, headers=DROP).status_code == 200
+
+
+def test_codigo_corto_erroneo_cuenta_para_el_bloqueo(client, monkeypatch):
+    monkeypatch.setattr(svc, "PAIR_FAIL_MAX", 3)
+    _pair_codes(client)
+    for _ in range(3):
+        assert client.post("/inbox/m/api/pair", json={"code": "AAAA-AAAA", "name": "x"}, headers=DROP).status_code == 400
+    assert client.post("/inbox/m/api/pair", json={"code": "AAAA-AAAA", "name": "x"}, headers=DROP).status_code == 429
+
+
+def test_la_bd_solo_guarda_hashes_de_los_codigos(client, raw_db):
+    largo, short = _pair_codes(client)
+    guardado = " ".join(r[0] for r in raw_db.execute("SELECT code_hash FROM inbox_pairings"))
+    assert largo not in guardado and short.replace("-", "") not in guardado
+
+
+def test_pagina_movil_incluye_campo_de_codigo(client):
+    html = client.get("/inbox/m/a/app.js", headers=DROP).text
+    assert "pairCode" in html and "navigator.standalone" in html
