@@ -1,0 +1,14 @@
+# Huellas exactas (fingerprint) de los 4 hallazgos de gitleaks revisados a mano el 2026-12-15.
+# Cualquier otro secreto, incluso en estos mismos ficheros, sigue saltando.
+#
+# 3 × gcp-api-key: clave de cliente de Google Maps que viene en el HTML público de CIDO (Diputació de Barcelona),
+# guardado tal cual como fixture de los tests del Radar. No es nuestra y no da acceso a nada nuestro.
+802732b595c805de399489d103dae28fdb17d266:tests/fixtures/cido_ficha_c2.html:gcp-api-key:442
+802732b595c805de399489d103dae28fdb17d266:tests/fixtures/cido_ficha_a2.html:gcp-api-key:396
+802732b595c805de399489d103dae28fdb17d266:tests/fixtures/cido_ficha_c1.html:gcp-api-key:489
+tests/fixtures/cido_ficha_c2.html:gcp-api-key:442
+tests/fixtures/cido_ficha_a2.html:gcp-api-key:396
+tests/fixtures/cido_ficha_c1.html:gcp-api-key:489
+# 1 × generic-api-key: TOKEN de pruebas inventado en tests/conftest.py (no coincide con ningún valor del .env real).
+632afaf53ac45e28f36849f3daa8b5fcda59ffac:tests/conftest.py:generic-api-key:13
+tests/conftest.py:generic-api-key:13
